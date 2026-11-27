@@ -24,6 +24,7 @@ SECURITY_COLOR = {"OPEN": RED, "WEP": RED, "WPA": AMBER, "OWE": CYAN}
 STAMP = re.compile(r"quartermaster_(\d{8})-(\d{6})")
 SITE_SHORT = {"wigle": "WiGLE", "wdgwars": "WDG", "wardrift": "DRIFT"}
 REPO = "github.com/valleytechsolutions/Quartermaster"
+POCKETCHIP_REPO = REPO + "-PocketCHIP"
 THANKS = ("Thanks to justcallmekoko, Code_Hedge, Ekoms_Savior, Jesse Hale, ChrisDaCrunk, Vileer from "
           "Hacker\u00a0Gadgets, LocoSp, Awok and Talking Sasquach")
 BOARD_NAMES = {"stamp-c5": "Stamp-C5"}
@@ -223,7 +224,7 @@ def gps_text(fix):
 
 
 def gps_help(app):
-    if app.square:
+    if app.square or app.pocketchip:
         return "Plug in a USB GPS or connect a receiver through gpsd."
     return "Plug in a USB GPS, the LoRa cap or a Grove GPS."
 
@@ -1365,6 +1366,9 @@ class PhoneSetup(Screen):
         if self.error:
             return empty_state(c, "phone", "Setup page unavailable", self.error)
         if self.server is None or not self.addresses:
+            if app.pocketchip:
+                return empty_state(c, "phone", "Not on a network",
+                                   "Open Terminal and run nmcli --ask device wifi connect with your network name.")
             return empty_state(c, "phone", "Not on a network",
                                "Join a network first. Log in to the Pi and run sudo nmtui. This screen updates by "
                                "itself. You can also type keys with the on-screen keyboard." if app.square else
@@ -1396,7 +1400,8 @@ class PhoneSetup(Screen):
         else:
             status, color = "Waiting for your phone…", MUTED
         c.text((x, TOP + 91), status, font("ui", 9), color, width=W - x - 4)
-        same = "Use the same network as the Pi." if app.square else "Use the same Wi-Fi as the Cardputer."
+        same = ("Use the same Wi-Fi as the PocketCHIP." if app.pocketchip else
+                "Use the same network as the Pi." if app.square else "Use the same Wi-Fi as the Cardputer.")
         for i, line in enumerate(c.wrap(same + " The page closes when you leave this screen.", W - x - 6,
                                         font("ui", 8))[:3]):
             c.text((x, TOP + 105 + i * 10), line, font("ui", 8), FAINT)
@@ -1420,13 +1425,13 @@ class Settings(Screen, ListMixin):
                "auto_upload": "Automatic sends finished logs whenever the Pi is online.",
                "alert_place": "Where alerts appear. K3 opens the alert controls."}
 
-    def __init__(self, diy=False):
+    def __init__(self, diy=False, pocketchip=False):
         self.index, self.top = 1, 0
         self._helper = None
         self.items = []
         for section, entries in config.SECTIONS:
             self.items.append((None, section, None, ""))
-            if not diy:
+            if not (diy or pocketchip):
                 self.items.extend(entries)
                 continue
             for key, label, choices, help_line in entries:
@@ -1434,9 +1439,19 @@ class Settings(Screen, ListMixin):
                     continue
                 if key == "gps_source":
                     choices = [(value, name) for value, name in choices if value != "/dev/ttyS0"]
-                self.items.append((key, label, choices, self.PI_HELP.get(key, help_line)))
+                if pocketchip:
+                    help_line = {
+                        "gps_source": self.PI_HELP["gps_source"],
+                        "check_updates": "Checks GitHub for PocketCHIP firmware.",
+                        "auto_upload": "Automatic sends finished logs whenever you are online.",
+                    }.get(key, help_line)
+                else:
+                    help_line = self.PI_HELP.get(key, help_line)
+                self.items.append((key, label, choices, help_line))
 
     def hints(self, app):
+        if app.pocketchip:
+            return [("OK", "Change"), ("←/→", "Step"), ("↑/↓", "Move"), ("Esc", "Back")]
         return [("OK", "Change"), ("Z/C", "Step"), ("F/X", "Move"), ("Esc", "Back")]
 
     @staticmethod
@@ -2146,7 +2161,8 @@ class Updates(Screen):
             color = self.COLORS.get(state, AMBER)
         for i, line in enumerate(c.wrap(text, W - 20, font("ui", 10))[:3]):
             c.text((10, TOP + 24 + i * 14), line, font("ui", 10), color)
-        install = "Use the DIY package to update your Pi." if app.square else "Use the AppStore on the Cardputer."
+        install = ("Use the PocketCHIP web flasher." if app.pocketchip else
+                   "Use the DIY package to update your Pi." if app.square else "Use the AppStore on the Cardputer.")
         note = c.wrap("Apps never update by themselves. %s Quartermaster only asks, and never downloads anything."
                       % install, W - 20, font("ui", 8))[:3]
         for i, line in enumerate(note):
@@ -2170,8 +2186,9 @@ class About(Screen):
         c.text((126, TOP + 2), "Quartermaster", font("display", 17), GOLD)
         c.text((126, TOP + 23), "Version %s" % __version__, font("ui", 10), TEXT)
         c.text((126, TOP + 36), "Wardriver for every radio", font("ui", 9), MUTED)
-        c.text((126, TOP + 47), "for the Raspberry Pi" if app.square else "for the CardputerZero", font("ui", 9), MUTED)
-        c.text((126, TOP + 60), REPO, font("ui", 7), FAINT)
+        model = "PocketCHIP" if app.pocketchip else "Raspberry Pi" if app.square else "CardputerZero"
+        c.text((126, TOP + 47), "for the " + model, font("ui", 9), MUTED)
+        c.text((126, TOP + 60), POCKETCHIP_REPO if app.pocketchip else REPO, font("ui", 7), FAINT)
         for i, line in enumerate(c.wrap(THANKS, W - 134, font("ui", 7))[:3]):
             c.text((126, TOP + 69 + i * 8), line, font("ui", 7), MUTED)
         y = CONTENT_BOTTOM - 37
@@ -2212,6 +2229,13 @@ class Tips(Details):
                         ("K3", "Open actions. Choose Pan details to read a wider screen."),
                         ("Text", "K3 opens the keyboard. Move to a character and press K1. K3 closes it."),
                         ("USB", "An external keyboard works too.")]
+        elif app.pocketchip:
+            battery_help = "Quartermaster saves a running wardrive when a reported battery level is low."
+            controls = [("D-pad", "Move through menus and lists. Enter opens or confirms."),
+                        ("Touch", "Tap a launcher tile or use the controls along the bottom."),
+                        ("Esc", "Go back. Press Home to return to the launcher."),
+                        ("Fn", "Type the PocketCHIP symbols or use function keys."),
+                        ("Ctrl+Tab", "Switch to and from the terminal.")]
         return [("", "Keys", GOLD), *controls,
             ("", "Wardrive", GOLD),
             ("", "Every Wi-Fi adapter scans at once, with Bluetooth beside them. Rows are logged only with a GPS "

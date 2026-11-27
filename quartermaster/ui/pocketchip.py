@@ -1,6 +1,7 @@
 """PocketCHIP's 480×272 display, keyboard and resistive touch controls."""
 
 from collections import deque
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,7 +12,7 @@ from PIL import Image, ImageTk
 
 from . import icons, screens
 from .gfx import AMBER, GOLD, GREEN, LINE, MUTED, SURFACE, SURFACE_2, TEXT, Canvas, font, image
-from .keys import Key
+from .keys import EVENT, EV_KEY, Key
 
 WIDTH, HEIGHT = 480, 272
 BAR = 234
@@ -187,24 +188,66 @@ class PocketDisplay:
     def __init__(self):
         self.queue = deque()
         self.app = self.photo = self.shell = self.touch = None
+        self.shell_visible = False
+        self.control = set()
+        self.input_fds = []
         self.home = PocketHome(self)
         self.window = tk.Tk(className="Quartermaster")
         self.window.overrideredirect(True)
         self.window.geometry(f"{WIDTH}x{HEIGHT}+0+0")
         self.frame = tk.Label(self.window, borderwidth=0, highlightthickness=0, cursor="none", bg="#04070a")
         self.frame.pack(fill="both", expand=True)
+        self.terminal_frame = tk.Frame(self.window, container=True, bg="#04070a")
         self.window.bind("<KeyPress>", self.keypress)
         self.window.bind("<ButtonPress-1>", self.press)
         self.window.bind("<ButtonRelease-1>", self.release)
         self.window.protocol("WM_DELETE_WINDOW", lambda: self.queue.append(Key("ESC")))
         self.window.focus_force()
+        for path in ("/dev/input/pocketchip-keyboard", "/dev/input/pocketchip-home"):
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            except OSError:
+                continue
+            self.window.createfilehandler(fd, tk.READABLE, self.shortcuts)
+            self.input_fds.append(fd)
 
     def keypress(self, event):
         name = SPECIAL_KEYS.get(event.keysym, event.keysym.upper())
+        if event.state & 4 and name in ("TAB", "Q"):
+            return
         char = event.char if event.char.isprintable() else ""
         if name in {"LEFT", "RIGHT", "UP", "DOWN", "ESC", "BACKSPACE", "ENTER", "SPACE", "TAB",
                     "PAGEUP", "PAGEDOWN", "HOME", "END", "DELETE"} or char:
             self.queue.append(Key(char.upper() if char and name not in SPECIAL_KEYS.values() else name, char))
+
+    def shortcuts(self, fd, _):
+        try:
+            events = os.read(fd, EVENT.size * 16)
+        except BlockingIOError:
+            return
+        except OSError:
+            events = b""
+        if not events:
+            self.window.deletefilehandler(fd)
+            self.input_fds.remove(fd)
+            os.close(fd)
+        for _, _, kind, code, value in EVENT.iter_unpack(events):
+            if kind != EV_KEY:
+                continue
+            if code in (29, 97):
+                (self.control.add if value else self.control.discard)(code)
+            elif value == 1 and self.app:
+                if code == 116:
+                    self.show_application()
+                    self.app.home()
+                elif self.control and code == 15 and self.shell:
+                    self.show_application() if self.shell_visible else self.terminal()
+                elif self.control and code == 16:
+                    if self.shell_visible:
+                        self.shell.terminate()
+                        self.show_application()
+                    else:
+                        self.app.ask_quit()
 
     def press(self, event):
         self.touch = event.x, event.y
@@ -224,20 +267,32 @@ class PocketDisplay:
             self.queue.append(Key(action))
 
     def terminal(self):
-        if self.shell:
-            return
-        try:
-            self.shell = subprocess.Popen(["xterm", "-geometry", "79x26+0+0", "-fn", "6x10", "-bw", "0",
-                                           "-b", "2", "-bg", "#04070a", "-fg", "#eaf1ed",
-                                           "-T", "PocketCHIP Terminal",
-                                           "-e", "/bin/bash", "--noprofile", "--norc", "-i"])
-        except OSError:
-            self.app.toast("Terminal could not open", AMBER)
-            return
-        self.window.withdraw()
+        self.frame.pack_forget()
+        self.terminal_frame.pack(fill="both", expand=True)
+        self.terminal_frame.update_idletasks()
+        if not self.shell:
+            try:
+                self.shell = subprocess.Popen(["xterm", "-into", str(self.terminal_frame.winfo_id()),
+                                               "-geometry", "79x26+0+0", "-fn", "6x10", "-bw", "0",
+                                               "-b", "2", "-bg", "#04070a", "-fg", "#eaf1ed",
+                                               "-T", "PocketCHIP Terminal", "-e", "/bin/bash", "-i"])
+            except OSError:
+                self.show_application()
+                self.app.toast("Terminal could not open", AMBER)
+                return
+        self.shell_visible = True
+        self.terminal_frame.focus_set()
+
+    def show_application(self):
+        self.shell_visible = False
+        self.terminal_frame.pack_forget()
+        if not self.frame.winfo_ismapped():
+            self.frame.pack(fill="both", expand=True)
+        self.window.focus_force()
+        self.app.dirty = True
 
     def show(self, frame):
-        if self.shell:
+        if self.shell_visible:
             return
         if self.app and self.app.screen is self.home:
             picture = self.home.native(self.app)
@@ -259,9 +314,7 @@ class PocketDisplay:
     def poll(self, timeout):
         if self.shell and self.shell.poll() is not None:
             self.shell = None
-            self.window.deiconify()
-            self.window.focus_force()
-            self.app.dirty = True
+            self.show_application()
         self.window.update()
         if not self.queue:
             time.sleep(timeout)
@@ -277,4 +330,7 @@ class PocketDisplay:
     def close(self):
         if self.shell:
             self.shell.terminate()
+        for fd in self.input_fds:
+            self.window.deletefilehandler(fd)
+            os.close(fd)
         self.window.destroy()

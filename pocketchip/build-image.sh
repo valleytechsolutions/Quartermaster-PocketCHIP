@@ -44,13 +44,17 @@ rsync -a --exclude=__pycache__ "$project/quartermaster/" "$root/opt/quartermaste
 install -m 0644 "$project/packaging/radiod.py" "$root/usr/lib/quartermaster/"
 install -m 0644 "$project"/packaging/quartermaster-radio.{service,socket} "$root/usr/lib/systemd/system/"
 install -m 0644 "$project/packaging/70-quartermaster.rules" "$root/usr/lib/udev/rules.d/"
+install -m 0644 "$here/72-controls.rules" "$root/usr/lib/udev/rules.d/72-pocketchip-controls.rules"
+install -D -m 0644 "$here/60-keyboard.conf" "$root/etc/X11/xorg.conf.d/60-pocketchip-keyboard.conf"
+install -D -m 0644 "$here/keyboard.xkb" "$root/usr/share/X11/xkb/symbols/pocketchip"
+install -D -m 0644 "$here/60-power-button.conf" "$root/etc/systemd/logind.conf.d/60-pocketchip-power.conf"
 install -m 0644 "$here"/quartermaster-{transfer,usb-disk}.service "$root/usr/lib/systemd/system/"
 install -m 0755 "$here/usb-disk.sh" "$root/usr/lib/quartermaster/usb-disk"
 install -m 0755 "$here/session.sh" "$root/usr/local/bin/quartermaster-pocketchip"
 install -D -m 0440 "$here/usb-disk.sudoers" "$root/etc/sudoers.d/quartermaster-usb"
 install -m 0755 "$here/setup-rootfs.sh" "$root/tmp/quartermaster-setup"
 install -d "$root/usr/share/doc/quartermaster-pocketchip"
-install -m 0644 "$project/LICENSE" "$here/SOURCES.md" "$root/usr/share/doc/quartermaster-pocketchip/"
+install -m 0644 "$project/LICENSE" "$here/SOURCES.md" "$here/KEYBOARD-LICENSE" "$root/usr/share/doc/quartermaster-pocketchip/"
 
 cp -L /etc/resolv.conf "$work/resolv.conf"
 if [[ -e $root/etc/resolv.conf || -L $root/etc/resolv.conf ]]; then

@@ -92,7 +92,8 @@ def main(argv=None):
         cleanup.callback(stopped.set)
         app = App(display, keyboard, gps, cfg, root=DEFAULT_ROOT, splash=not args.no_splash,
                   hw=HardwareWatch(gps_ports=gps_ports), cap=lora.Cap(rails, cardputer=cardputer),
-                  updates=updates_check.check if cardputer else updates_check.check_pi)
+                  updates=(updates_check.check_pocketchip if pocketchip else
+                           updates_check.check if cardputer else updates_check.check_pi))
         if pocketchip:
             display.app = app
             app.stack[0] = display.home

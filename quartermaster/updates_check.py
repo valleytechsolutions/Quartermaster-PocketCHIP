@@ -10,6 +10,7 @@ from . import __version__
 REGISTRY = "https://cardputerzero.github.io/generated/registry.json"
 RELEASES = "https://api.github.com/repos/valleytechsolutions/Quartermaster/releases/latest"
 PI_RELEASES = "https://api.github.com/repos/valleytechsolutions/Quartermaster/releases?per_page=100"
+POCKETCHIP_RELEASES = "https://api.github.com/repos/valleytechsolutions/Quartermaster-PocketCHIP/releases/latest"
 PACKAGE = "quartermaster"
 SHARE_CODE = "WARD"
 TITLE = "Quartermaster"
@@ -107,6 +108,17 @@ def check(current=__version__, opener=fetch):
         if not reached and not github_reached:
             return OFFLINE, None, OFFLINE_TEXT
         return UNKNOWN, None, UNKNOWN_TEXT
+    return LATEST, plain(current), "You have the latest version (%s)." % plain(current)
+
+
+def check_pocketchip(current=__version__, opener=fetch):
+    reached, released = _ask(opener, POCKETCHIP_RELEASES, current, github_version)
+    if not reached:
+        return OFFLINE, None, OFFLINE_TEXT
+    if released is None:
+        return UNKNOWN, None, "No public PocketCHIP firmware release is available yet."
+    if newer(released, current):
+        return GITHUB, released, "%s is available in the PocketCHIP web flasher." % released
     return LATEST, plain(current), "You have the latest version (%s)." % plain(current)
 
 

@@ -217,6 +217,7 @@ class App:
                  setup=SetupServer, nodes=None, flasher_class=flasher.Flasher, updates=updates_check.check, cap=None,
                  viewer=None):
         self.display, self.keyboard, self.gps, self.cfg = display, keyboard, gps, cfg
+        self.pocketchip = getattr(display, "profile", None) == "pocketchip"
         self.square = None
         if getattr(display, "profile", None) in ("st7735-128", "st7789-240"):
             from .square import SquareUI
@@ -344,7 +345,8 @@ class App:
         if name == "Wardrive":
             return self.start_wardrive()
         factory = {"Recon": recon_screens.Recon, "Logs": screens.Logs, "Uploads": screens.Uploads,
-                   "Hardware": screens.Hardware, "Settings": lambda: screens.Settings(diy=bool(self.square)),
+                   "Hardware": screens.Hardware,
+                   "Settings": lambda: screens.Settings(diy=bool(self.square), pocketchip=self.pocketchip),
                    "Keys": screens.Keys,
                    "About": screens.About}
         self.home()
@@ -1128,7 +1130,7 @@ class App:
             self.watch_nodes()
         self._listen()
         for key in self.keyboard.poll(timeout):
-            if not self.screen.text_mode and getattr(self.display, "profile", None) != "pocketchip":
+            if not self.screen.text_mode and not self.pocketchip:
                 key = navigation(key)
             if not key.repeat:
                 self._pressed = (self.screen, key.name)
