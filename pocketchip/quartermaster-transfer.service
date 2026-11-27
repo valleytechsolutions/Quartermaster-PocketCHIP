@@ -1,0 +1,12 @@
+[Unit]
+Description=Mount the Quartermaster transfer drive locally
+After=local-fs.target
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/quartermaster/usb-disk local
+
+[Install]
+WantedBy=multi-user.target

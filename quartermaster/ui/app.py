@@ -1128,7 +1128,7 @@ class App:
             self.watch_nodes()
         self._listen()
         for key in self.keyboard.poll(timeout):
-            if not self.screen.text_mode:
+            if not self.screen.text_mode and getattr(self.display, "profile", None) != "pocketchip":
                 key = navigation(key)
             if not key.repeat:
                 self._pressed = (self.screen, key.name)

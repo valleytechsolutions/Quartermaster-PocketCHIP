@@ -12,8 +12,8 @@ import threading
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="quartermaster", description="Quartermaster wardriver")
-    parser.add_argument("--display", choices=("cardputer", "st7735-128", "st7789-240"), default="cardputer",
-                        help="CardputerZero framebuffer or Waveshare 1.44-inch / 1.3-inch LCD HAT")
+    parser.add_argument("--display", choices=("cardputer", "st7735-128", "st7789-240", "pocketchip"),
+                        default="cardputer", help="display and input hardware")
     parser.add_argument("--no-splash", action="store_true", help="skip the boot animation")
     parser.add_argument("--probe", action="store_true", help="print the adapters and GPS ports found, then exit")
     parser.add_argument("--version", action="store_true", help="print the version, then exit")
@@ -25,6 +25,7 @@ def main(argv=None):
         print(__version__)
         return 0
     cardputer = args.display == "cardputer"
+    pocketchip = args.display == "pocketchip"
     gps_ports = partial(hardware.gps_candidates, cardputer=cardputer)
     if args.probe:
         print("display  %s" % args.display)
@@ -56,7 +57,10 @@ def main(argv=None):
         cfg["gps_source"] = "auto"  # A setting carried over from a Cardputer's Cap / Grove connector.
     with ExitStack() as cleanup:
         try:
-            if cardputer:
+            if pocketchip:
+                from .ui.pocketchip import PocketDisplay
+                display = keyboard = PocketDisplay()
+            elif cardputer:
                 display = FramebufferDisplay()
                 cleanup.callback(display.close)
                 keyboard = EvdevInput()
@@ -89,6 +93,9 @@ def main(argv=None):
         app = App(display, keyboard, gps, cfg, root=DEFAULT_ROOT, splash=not args.no_splash,
                   hw=HardwareWatch(gps_ports=gps_ports), cap=lora.Cap(rails, cardputer=cardputer),
                   updates=updates_check.check if cardputer else updates_check.check_pi)
+        if pocketchip:
+            display.app = app
+            app.stack[0] = display.home
         wigle.prune_empty(app.logs_dir)
 
         def stop(*_):

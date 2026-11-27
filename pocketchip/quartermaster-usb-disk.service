@@ -1,0 +1,11 @@
+[Unit]
+Description=Export the Quartermaster transfer drive over USB
+Requires=quartermaster-transfer.service
+After=quartermaster-transfer.service sys-kernel-config.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/quartermaster/usb-disk export
+ExecStop=/usr/lib/quartermaster/usb-disk local
+TimeoutSec=20

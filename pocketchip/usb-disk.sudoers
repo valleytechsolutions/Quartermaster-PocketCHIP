@@ -1,0 +1,1 @@
+pocket ALL=(root) NOPASSWD: /usr/bin/systemctl start quartermaster-usb-disk.service, /usr/bin/systemctl stop quartermaster-usb-disk.service

@@ -1,0 +1,7 @@
+# PocketCHIP firmware sources
+
+- Quartermaster application and radio helper are from Valleytech Solutions, GPL-3.0. The original attribution and licenses are in the source tree and in the bundled asset notices. [Quartermaster](https://github.com/valleytechsolutions/Quartermaster)
+- The root filesystem starts from the official Armbian Community Trixie minimal image. The specific release, filename and SHA-256 are recorded in `sources.sh` and in the installed `/etc/quartermaster-image`. [Armbian board page](https://armbian.com/boards/pocketchip-sd) · [Armbian build source](https://github.com/armbian/build)
+- The NAND kernel and its matched base DTB come from the community CHIP kernel package. Its source build, Debian sources and patches are documented in the upstream repository. [CHIP Linux source and build](https://github.com/nextthingco/x-chip-linux-deb/tree/6ed9015281df266c73ce56673724cac0f18bc625)
+- The PocketCHIP overlay enables the display, backlight, touchscreen and keyboard. The upstream overlay credits the PocketCHIP Debian builder and Next Thing Co. code. [CHIP device-tree overlays](https://github.com/nextthingco/CHIP-dt-overlays)
+- The SPL, U-Boot and NAND geometry build use the community CHIP ports. [CHIP U-Boot source](https://github.com/nextthingco/x-chip-uboot/tree/0e17d167ce72977420e4e54656d97de1f3237885) · [CHIP host tools](https://github.com/nextthingco/x-chip-tools/tree/7e3e9e229286af0e8d8900d1b0cbb77b6f08ce31) · [sunxi-tools](https://github.com/linux-sunxi/sunxi-tools)
