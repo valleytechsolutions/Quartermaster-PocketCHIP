@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>Quartermaster PocketCHIP Flasher</title>
+    <link href="style.css" rel="stylesheet">
+    <script type="module" src="flash.mjs"></script>
+</head>
+<body>
+    <header>
+        <a class="brand" href="./"><img src="quartermaster.png" alt="">Quartermaster</a>
+        <a href="https://github.com/valleytechsolutions/Quartermaster-PocketCHIP">Source</a>
+    </header>
+    <main>
+        <p class="platform">NEXT THING CO. POCKETCHIP</p>
+        <h1>Install Quartermaster</h1>
+        <p class="intro">A Debian 13 handheld with Wi-Fi and Bluetooth logging, an on-device terminal, and USB file transfer.</p>
+        <aside>
+            <strong>Hardware test build</strong>
+            <p>Use an extracted firmware bundle from the project’s <a href="https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/actions/workflows/pocketchip.yml">firmware builds</a>. Installing replaces the PocketCHIP’s internal NAND contents. Back up your files first.</p>
+        </aside>
+        <section>
+            <h2>Select the firmware</h2>
+            <p>Choose the extracted folder containing <code>pocketchip.json</code> and the rest of its files.</p>
+            <label class="button secondary" for="files">Choose firmware folder</label>
+            <input id="files" type="file" webkitdirectory multiple>
+        </section>
+        <section>
+            <h2>Connect in FEL mode</h2>
+            <p>Use desktop Chrome or Edge. Power off, jumper FEL to GND, then connect the micro‑USB data cable. On Windows, the Allwinner FEL device may need a WinUSB driver.</p>
+            <p><a href="https://docs.getchip.cc/chip#flashing-what-is-it">See Next Thing Co.’s FEL instructions</a></p>
+            <div class="buttons">
+                <button type="button" id="detect" class="secondary">Check FEL connection</button>
+                <button type="button" id="prepare" disabled>Start RAM installer</button>
+            </div>
+        </section>
+        <section>
+            <h2>Write to internal NAND</h2>
+            <p>Check the installer’s serial connection. After the filesystem is saved, power off and reconnect in FEL mode to install the NAND bootloader.</p>
+            <div class="buttons">
+                <button type="button" id="probe" class="secondary" disabled>Check NAND</button>
+                <button type="button" id="write" disabled>Write filesystem</button>
+                <button type="button" id="finish" disabled>Install bootloader</button>
+            </div>
+        </section>
+        <div id="result" role="status" aria-live="polite">Choose a firmware folder to begin, or check the FEL connection.</div>
+        <progress id="progress" max="100" value="0" hidden aria-label="Firmware transfer progress"></progress>
+    </main>
+</body>
+</html>

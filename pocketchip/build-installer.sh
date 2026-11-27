@@ -38,6 +38,13 @@ curl -fsSL --retry 4 "https://raw.githubusercontent.com/nextthingco/x-chip-tools
     -o "$work/lib-nand.sh"
 # shellcheck disable=SC1091
 source "$work/lib-nand.sh"
+if ! command -v sunxi-nand-image-builder >/dev/null; then
+    mkdir "$work/sunxi-tools"
+    curl -fsSL --retry 4 "https://codeload.github.com/linux-sunxi/sunxi-tools/tar.gz/$SUNXI_TOOLS_REV" |
+        tar -xz --strip-components=1 -C "$work/sunxi-tools"
+    make -C "$work/sunxi-tools" sunxi-nand-image-builder
+    SNIB="$work/sunxi-tools/sunxi-nand-image-builder"
+fi
 SPL=$out/sunxi-spl.bin UBOOT_BIN=$work/u-boot-dtb.bin
 build_bootloader_images "$work/nand"
 cp "$SPLNAND_HYNIX" "$out/spl-1664.bin"

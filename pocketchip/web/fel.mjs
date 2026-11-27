@@ -108,9 +108,14 @@ export class Fel {
     }
 
     async in(length) {
-        const result = await timed(this.device.transferIn(this.epIn, length), 10000, "FEL USB read timed out.");
-        if (result.status !== "ok" || result.data?.byteLength !== length) throw new Error("FEL USB response was short.");
-        return new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength);
+        const bytes = new Uint8Array(length);
+        for (let offset = 0; offset < length;) {
+            const result = await timed(this.device.transferIn(this.epIn, length - offset), 10000, "FEL USB read timed out.");
+            if (result.status !== "ok" || !result.data?.byteLength) throw new Error("FEL USB response was short.");
+            bytes.set(new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength), offset);
+            offset += result.data.byteLength;
+        }
+        return bytes;
     }
 
     async status() {
@@ -181,6 +186,7 @@ export class Fel {
         const parts = splitSpl(spl);
         await this.routine([0xee112f30, 0xe3822002, 0xee012f30, 0xe12fff1e]);
         const sctlr = await this.register(0xee110f10);
+        if ((sctlr & ~0xc03841) !== 0x00050038) throw new Error("The R8 boot ROM has an unexpected CPU configuration.");
         let tableAddress, table;
         if (sctlr & 1) {
             const dacr = await this.register(0xee130f10);
