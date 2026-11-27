@@ -2,9 +2,9 @@
 
 Quartermaster for the Next Thing Co. PocketCHIP runs on the handheld’s internal NAND. This port uses the November 21, 2026 Armbian Community Debian 13 minimal image with a CHIP-specific NAND kernel and bootloader.
 
-The hardware test build opens to the 480 × 272 Quartermaster launcher. Use the D-pad or touchscreen, open the Linux terminal, or share a dedicated files drive over micro-USB.
+Install Quartermaster from desktop Chrome or Edge, then set your local password on the handheld. Use the D-pad or touchscreen on the 480 × 272 launcher, open the Linux terminal, or share files over micro-USB.
 
-[Open the web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/) · [PocketCHIP installation and controls](pocketchip/README.md) · [Image sources](pocketchip/SOURCES.md)
+[Install with the web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/) · [Download firmware](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases) · [Setup, controls and GPS wiring](pocketchip/README.md)
 
 The material below documents the original Quartermaster targets, CardputerZero and Raspberry Pi.
 

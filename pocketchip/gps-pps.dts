@@ -1,0 +1,19 @@
+/dts-v1/;
+/plugin/;
+
+&pio {
+	pps_pin: pocketchip-pps-pin {
+		pins = "PE1";
+		function = "gpio_in";
+		bias-pull-down;
+	};
+};
+
+&{/} {
+	pps {
+		compatible = "pps-gpio";
+		gpios = <&pio 4 1 0>; /* PE1, SPI:SCK on PocketCHIP. */
+		pinctrl-names = "default";
+		pinctrl-0 = <&pps_pin>;
+	};
+};

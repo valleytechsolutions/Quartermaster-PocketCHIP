@@ -230,7 +230,7 @@ if (typeof document !== "undefined") {
                 `spl-${geometry}.bin`, "uboot-nand.bin"];
             const [spl, uboot, script, nandSpl, nandUboot] = await Promise.all(names.map((name) => verify(bundle, name)));
             await fel.boot(spl, uboot, [[0x43100000, script], [0x46000000, nandSpl], [0x48000000, nandUboot]]);
-            say("Bootloader write started. Wait for Quartermaster to appear on screen. Once it does, shut down, remove the FEL jumper and power on to confirm NAND boot.");
+            say("Bootloader write started. Wait for the first-boot password prompt. After the launcher opens, shut down, remove the FEL jumper and power on to confirm NAND boot.");
         } finally {
             await fel.device.close().catch(() => {});
         }

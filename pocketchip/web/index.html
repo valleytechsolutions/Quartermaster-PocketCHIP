@@ -11,26 +11,26 @@
 <body>
     <header>
         <a class="brand" href="./"><img src="quartermaster.png" alt="">Quartermaster</a>
-        <a href="https://github.com/valleytechsolutions/Quartermaster-PocketCHIP">Source</a>
+        <a href="https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/blob/main/pocketchip/README.md">Install guide</a>
     </header>
     <main>
         <p class="platform">NEXT THING CO. POCKETCHIP</p>
         <h1>Install Quartermaster</h1>
         <p class="intro">A Debian 13 handheld with Wi-Fi and Bluetooth logging, an on-device terminal, and USB file transfer.</p>
         <aside>
-            <strong>Hardware test build</strong>
-            <p>Use an extracted firmware bundle from the project’s <a href="https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/actions/workflows/pocketchip.yml">firmware builds</a>. Installing replaces the PocketCHIP’s internal NAND contents. Back up your files first.</p>
+            <strong>Flashing erases the PocketCHIP’s internal storage</strong>
+            <p>Back up any files, settings and logs you want to keep. The firmware is a preview and browser flashing is still being tested on hardware.</p>
         </aside>
         <section>
             <h2>Select the firmware</h2>
-            <p>Choose the extracted folder containing <code>pocketchip.json</code> and the rest of its files.</p>
+            <p>Download the firmware ZIP from <a href="https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases">GitHub Releases</a>, extract it, then choose the folder containing <code>pocketchip.json</code>.</p>
             <label class="button secondary" for="files">Choose firmware folder</label>
             <input id="files" type="file" webkitdirectory multiple>
         </section>
         <section>
             <h2>Connect in FEL mode</h2>
-            <p>Use desktop Chrome or Edge. With the PocketCHIP off and its screen facing you, jumper the two rightmost holes in the top breakout row. The rightmost is FEL and the one beside it is GND. Reconnect the micro‑USB data cable.</p>
-            <p>On Windows, install <a href="https://zadig.akeo.ie/">WinUSB</a> for the Allwinner device with USB ID <code>1F3A:EFE8</code> if the browser cannot open it.</p>
+            <p>Use desktop Chrome or Edge. Turn the PocketCHIP off and disconnect USB. With its screen facing you, bridge the two rightmost holes in the top breakout row, <strong>GROUND</strong> and <strong>FEL</strong>. Reconnect the micro-USB data cable. The screen stays blank in FEL mode.</p>
+            <p>If Windows cannot open it, use <a href="https://zadig.akeo.ie/">Zadig</a> to install WinUSB on the device with USB ID <code>1F3A:EFE8</code>. Verify the ID in Zadig before installing.</p>
             <div class="buttons">
                 <button type="button" id="detect" class="secondary">Check FEL connection</button>
                 <button type="button" id="prepare" disabled>Start RAM installer</button>
@@ -38,7 +38,7 @@
         </section>
         <section>
             <h2>Write to internal NAND</h2>
-            <p>Check the installer’s serial connection. After the filesystem is saved, power off and reconnect in FEL mode to install the NAND bootloader.</p>
+            <p>Choose <strong>Check NAND</strong> and pick the PocketCHIP USB serial port. After the filesystem is verified and saved, leave this tab open, power the PocketCHIP off and reconnect in FEL mode to install the bootloader.</p>
             <div class="buttons">
                 <button type="button" id="probe" class="secondary" disabled>Check NAND</button>
                 <button type="button" id="write" disabled>Write filesystem</button>
@@ -47,6 +47,10 @@
         </section>
         <div id="result" role="status" aria-live="polite">Choose a firmware folder to begin, or check the FEL connection.</div>
         <progress id="progress" max="100" value="0" hidden aria-label="Firmware transfer progress"></progress>
+        <section>
+            <h2>First boot</h2>
+            <p>The account is <code>pocket</code> and the temporary password is <code>chip</code>. Set a new password on the handheld when prompted. After the launcher opens, shut down, remove the FEL jumper and power on again. SSH starts automatically once you choose a new password.</p>
+        </section>
     </main>
 </body>
 </html>

@@ -1,6 +1,7 @@
 """PocketCHIP's 480×272 display, keyboard and resistive touch controls."""
 
 from collections import deque
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import shutil
@@ -65,7 +66,8 @@ class PocketHome(screens.Home):
         canvas.rect((0, 0, WIDTH, 43), fill=SURFACE)
         canvas.paste(image("quartermaster-logo-dark.png", (37, 33)), (11, 5))
         canvas.text((58, 6), "QUARTERMASTER", font("display", 22), GOLD)
-        canvas.text_right(468, 13, "PocketCHIP", font("monob", 13), MUTED)
+        canvas.text_right(468, 5, "PocketCHIP", font("monob", 13), MUTED)
+        canvas.text_right(468, 23, datetime.now(timezone.utc).strftime("%H:%M UTC"), font("mono", 11), TEXT)
         canvas.line((0, 43, WIDTH, 43), LINE)
         for index, (key, label, icon) in enumerate(self.TILES):
             x, y, right, bottom = tile_bounds(index)

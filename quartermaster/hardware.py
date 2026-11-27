@@ -331,8 +331,8 @@ def by_id_links(by_id=BY_ID):
     return {_real(os.path.join(str(by_id), name)): os.path.join(str(by_id), name) for name in names}
 
 
-def gps_candidates(sys_tty=SYS_TTY, dev=Path("/dev"), extra=(), *, cardputer=True):
-    """Serial ports that may carry NMEA, most likely first: USB receivers, then the cap and Grove UART.
+def gps_candidates(sys_tty=SYS_TTY, dev=Path("/dev"), extra=(), *, cardputer=True, pocketchip=False):
+    """Serial ports that may carry NMEA, with USB receivers before the onboard UART.
 
     A Quartermaster Node is never one: neither the ESP32-C5's own port nor a bridge a node answered on."""
     found = []
@@ -350,8 +350,13 @@ def gps_candidates(sys_tty=SYS_TTY, dev=Path("/dev"), extra=(), *, cardputer=Tru
         found.append({"path": path, "kind": "usb", "usb_id": usb_id,
                       "label": known or product or "USB serial", "likely": looks_gps})
     found.sort(key=lambda item: not item["likely"])
+    if pocketchip:
+        port = _target(Path(dev) / "ttyS0")
+        if port is not None:
+            found.append({"path": str(port), "kind": "uart", "usb_id": "",
+                          "label": "PocketCHIP UART", "likely": True})
     # The Cardputer's first UART carries its Cap / Grove GPS. On a DIY Pi it may be the console.
-    if cardputer:
+    elif cardputer:
         bluetooth = _target(Path(dev) / "serial1")
         for name in ("serial0", "ttyS0"):
             port = _target(Path(dev) / name)

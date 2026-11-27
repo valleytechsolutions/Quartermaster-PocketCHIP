@@ -204,6 +204,10 @@ def test_gps_candidates_orders_usb_first(tmp_path):
     found = hardware.gps_candidates(tty, dev)
     assert [c["kind"] for c in found] == ["usb", "uart"] and found[0]["label"] == "CH340 USB GPS"
     assert found[1]["path"] == str(dev / "ttyS0")
+    pocketchip = hardware.gps_candidates(tty, dev, cardputer=False, pocketchip=True)
+    assert pocketchip[0] == found[0]
+    assert pocketchip[1] == {**found[1], "label": "PocketCHIP UART"}
+    assert hardware.gps_candidates(tty, dev, cardputer=False) == found[:1]
 
 
 def test_gps_candidates_never_include_the_bluetooth_uart(tmp_path):

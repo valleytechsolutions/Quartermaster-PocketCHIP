@@ -26,7 +26,7 @@ def main(argv=None):
         return 0
     cardputer = args.display == "cardputer"
     pocketchip = args.display == "pocketchip"
-    gps_ports = partial(hardware.gps_candidates, cardputer=cardputer)
+    gps_ports = partial(hardware.gps_candidates, cardputer=cardputer, pocketchip=pocketchip)
     if args.probe:
         print("display  %s" % args.display)
         for adapter in hardware.wifi_adapters():
@@ -84,7 +84,10 @@ def main(argv=None):
 
         rails = Rails() if cardputer else Rails(())
         cleanup.callback(rails.restore_all)
-        gps = GPS(cfg.get("gps_source", "auto"), candidates=gps_ports, rails=rails, power=cfg.get("gps_power", True))
+        # gpsd owns the PocketCHIP UART so the time service and app can share it.
+        gps_candidates = (lambda: [port for port in gps_ports() if port["kind"] != "uart"]) if pocketchip else gps_ports
+        gps = GPS(cfg.get("gps_source", "auto"), candidates=gps_candidates, rails=rails,
+                  power=cfg.get("gps_power", True))
         stopped = threading.Event()
         worker = threading.Thread(target=gps.run, args=(stopped,), daemon=True, name="gps")
         worker.start()

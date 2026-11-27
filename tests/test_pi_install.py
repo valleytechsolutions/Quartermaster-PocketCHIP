@@ -14,8 +14,8 @@ from tools import build_deb
 @pytest.mark.parametrize("profile", ["st7735-128", "st7789-240"])
 def test_pi_probe_uses_usb_gps_without_probing_the_hat(profile, monkeypatch, capsys):
     monkeypatch.setattr(__main__.os, "umask", lambda _: None)
-    def ports(*, cardputer):
-        assert not cardputer
+    def ports(*, cardputer, pocketchip):
+        assert not cardputer and not pocketchip
         return [{"path": "/dev/ttyACM0", "label": "USB GPS"}]
 
     monkeypatch.setattr(hardware, "gps_candidates", ports)

@@ -224,7 +224,9 @@ def gps_text(fix):
 
 
 def gps_help(app):
-    if app.square or app.pocketchip:
+    if app.pocketchip:
+        return "Plug in a USB GPS or connect one to the breakout UART."
+    if app.square:
         return "Plug in a USB GPS or connect a receiver through gpsd."
     return "Plug in a USB GPS, the LoRa cap or a Grove GPS."
 
@@ -1438,10 +1440,11 @@ class Settings(Screen, ListMixin):
                 if key in ("lora", "gps_power"):
                     continue
                 if key == "gps_source":
-                    choices = [(value, name) for value, name in choices if value != "/dev/ttyS0"]
+                    choices = [(value, "Wired / gpsd" if pocketchip and value == "gpsd" else name)
+                               for value, name in choices if value != "/dev/ttyS0"]
                 if pocketchip:
                     help_line = {
-                        "gps_source": self.PI_HELP["gps_source"],
+                        "gps_source": "Auto finds a USB receiver, the breakout UART or gpsd.",
                         "check_updates": "Checks GitHub for PocketCHIP firmware.",
                         "auto_upload": "Automatic sends finished logs whenever you are online.",
                     }.get(key, help_line)
