@@ -26,7 +26,9 @@ def main(argv=None):
         return 0
     cardputer = args.display == "cardputer"
     pocketchip = args.display == "pocketchip"
-    gps_ports = partial(hardware.gps_candidates, cardputer=cardputer, pocketchip=pocketchip)
+    gps_ports = partial(hardware.gps_candidates, cardputer=cardputer)
+    if pocketchip:
+        gps_ports = partial(gps_ports, pocketchip=True)
     if args.probe:
         print("display  %s" % args.display)
         for adapter in hardware.wifi_adapters():

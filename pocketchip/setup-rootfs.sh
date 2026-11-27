@@ -29,6 +29,10 @@ passwd --lock root
 # Public first-boot password. PAM requires the local user to replace it before login.
 printf '%s\n' 'pocket:chip' | chpasswd
 chage --lastday 0 pocket
+# Armbian's inherited sudoers drop-in must pass the image-wide sudoers check.
+if [ -f /etc/sudoers.d/armbian-newt-colors ]; then
+    chmod 0440 /etc/sudoers.d/armbian-newt-colors
+fi
 printf 'quartermaster-pocketchip\n' > /etc/hostname
 printf '127.0.0.1 localhost\n127.0.1.1 quartermaster-pocketchip\n::1 localhost ip6-localhost ip6-loopback\n' > /etc/hosts
 printf 'rootfs / ubifs defaults,noatime 0 0\n' > /etc/fstab
@@ -38,7 +42,7 @@ printf 'network:\n  version: 2\n  renderer: NetworkManager\n' > /etc/netplan/99-
 chmod 600 /etc/netplan/99-pocketchip.yaml
 rm -f /root/.not_logged_in_yet /root/.notroothome /etc/profile.d/armbian-check-first-login.sh
 systemctl --root=/ unmask ssh.service
-systemctl --root=/ mask ssh.socket armbian-firstrun.service armbian-firstlogin.service \
+systemctl --root=/ mask ssh.socket serial-getty@ttyS0.service armbian-firstrun.service armbian-firstlogin.service \
     armbian-resize-filesystem.service systemd-networkd-wait-online.service NetworkManager-wait-online.service
 
 install -d -m 0755 /etc/systemd/system/ssh.service.d /etc/ssh/sshd_config.d
