@@ -98,6 +98,9 @@ cp "$root/etc/quartermaster-image" "$out/image-base.txt"
 install -m 0644 "$root/boot/pocketchip.zImage" "$out/kernel.bin"
 install -m 0644 "$root/boot/pocketchip.dtb" "$out/pocketchip.dtb"
 install -m 0644 "$base_dtb" "$out/installer.dtb"
+nand_node=$(fdtget -l "$out/installer.dtb" /soc | sed -n '/^nand-controller@/p')
+test -n "$nand_node"
+fdtput -d "$out/installer.dtb" "/soc/$nand_node/nand@0" nand-on-flash-bbt
 
 # Blank image-specific state is generated locally on first boot.
 truncate -s 0 "$root/etc/machine-id"
@@ -105,7 +108,11 @@ rm -f "$root/var/lib/systemd/random-seed" "$root"/etc/ssh/ssh_host_*
 tar --numeric-owner --one-file-system --xattrs --acls -C "$root" -cf - . \
     | gzip -3 > "$out/quartermaster-pocketchip-rootfs.tar.gz.part"
 mv "$out/quartermaster-pocketchip-rootfs.tar.gz.part" "$out/quartermaster-pocketchip-rootfs.tar.gz"
+bash "$here/build-installer.sh" "$root" "$out"
 (
     cd "$out"
-    sha256sum quartermaster-pocketchip-rootfs.tar.gz kernel.bin pocketchip.dtb installer.dtb > SHA256SUMS
+    sha256sum quartermaster-pocketchip-rootfs.tar.gz kernel.bin pocketchip.dtb installer.dtb \
+        installer.uimg prepare.scr finish-*.scr sunxi-spl.bin u-boot-sunxi-with-spl.bin \
+        spl-*.bin uboot-nand.bin > SHA256SUMS
 )
+python3 "$here/bundle.py" "$out"

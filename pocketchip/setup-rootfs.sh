@@ -7,7 +7,7 @@ apt-get install -y --no-install-recommends \
     python3-tk python3-pil.imagetk python3-serial python3-dbus python3-cryptography \
     xserver-xorg-core xserver-xorg-legacy xserver-xorg-input-libinput xserver-xorg-video-fbdev \
     xinit xterm xfonts-base x11-xserver-utils x11-xkb-utils sudo dosfstools network-manager iw bluez alsa-utils rtl-sdr \
-    firmware-realtek usb-modeswitch
+    firmware-realtek usb-modeswitch busybox-static mtd-utils
 
 # The NAND kernel and its matching DTB are installed explicitly by the image builder.
 mapfile -t sd_packages < <(dpkg-query -W -f='${binary:Package}\n' |
