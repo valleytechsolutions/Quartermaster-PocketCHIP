@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 import time
 import tkinter as tk
 
@@ -169,12 +170,16 @@ class Disk(screens.Screen):
                 target = transfer / entry["name"]
                 if target.exists():
                     continue
-                temporary = target.with_suffix(".tmp")
+                temporary = None
                 try:
-                    shutil.copyfile(entry["path"], temporary)
+                    with tempfile.NamedTemporaryFile(dir=transfer, prefix=".quartermaster-", delete=False) as output:
+                        temporary = Path(output.name)
+                        with entry["path"].open("rb") as source:
+                            shutil.copyfileobj(source, output)
                     temporary.replace(target)
                 finally:
-                    temporary.unlink(missing_ok=True)
+                    if temporary:
+                        temporary.unlink(missing_ok=True)
                 count += 1
         except OSError:
             app.toast("Transfer stopped. %d files copied." % count, AMBER)

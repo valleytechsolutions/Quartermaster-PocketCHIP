@@ -2186,8 +2186,9 @@ class About(Screen):
         c.text((126, TOP + 2), "Quartermaster", font("display", 17), GOLD)
         c.text((126, TOP + 23), "Version %s" % __version__, font("ui", 10), TEXT)
         c.text((126, TOP + 36), "Wardriver for every radio", font("ui", 9), MUTED)
-        model = "PocketCHIP" if app.pocketchip else "Raspberry Pi" if app.square else "CardputerZero"
-        c.text((126, TOP + 47), "for the " + model, font("ui", 9), MUTED)
+        model = ("for the PocketCHIP" if app.pocketchip else
+                 "for the Raspberry Pi" if app.square else "for the CardputerZero")
+        c.text((126, TOP + 47), model, font("ui", 9), MUTED)
         c.text((126, TOP + 60), POCKETCHIP_REPO if app.pocketchip else REPO, font("ui", 7), FAINT)
         for i, line in enumerate(c.wrap(THANKS, W - 134, font("ui", 7))[:3]):
             c.text((126, TOP + 69 + i * 8), line, font("ui", 7), MUTED)

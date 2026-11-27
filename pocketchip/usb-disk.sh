@@ -32,12 +32,13 @@ mount_local() {
         mkfs.fat -F 16 -n QMTRANSFER "$disk.new"
         mv -T "$disk.new" "$disk"
     fi
-    if fsck.fat -a "$disk"; then
-        :
-    else
-        # fsck.fat returns 1 when it repairs errors. Refuse a volume it cannot read.
-        [[ $? == 1 ]] && fsck.fat -n "$disk"
-    fi
+    local status=0
+    fsck.fat -a "$disk" || status=$?
+    case $status in
+        0) ;;
+        1) fsck.fat -n "$disk" ;;
+        *) return "$status" ;;
+    esac
     mount -t vfat -o "loop,uid=$(id -u pocket),gid=$(id -g pocket),umask=0077,nosuid,nodev,noexec" "$disk" "$folder"
 }
 
