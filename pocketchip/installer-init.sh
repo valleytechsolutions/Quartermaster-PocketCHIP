@@ -34,9 +34,11 @@ stream_payload() {
     set -o pipefail
     mkfifo /run/rootfs-hash
     sha256sum </run/rootfs-hash >/run/received & reader=$!
-    if dd bs=65536 iflag=fullblock,count_bytes count="$SIZE" status=none <&3 |
+    # BusyBox ash prefers its applets. UBIFS does not support POSIX ACLs.
+    if /usr/bin/dd bs=65536 iflag=fullblock,count_bytes count="$SIZE" status=none <&3 |
         tee /run/rootfs-hash | gzip -dc |
-        tar --xattrs --xattrs-include='*' --acls --numeric-owner -xf - -C /rootfs >&2; then
+        /usr/bin/tar --xattrs --xattrs-include='*' --xattrs-exclude='system.posix_acl_*' \
+            --no-acls --warning=no-timestamp --numeric-owner -xf - -C /rootfs >&2; then
         wait "$reader"
         grep -qx "$DIGEST  -" /run/received &&
             test -s /rootfs/boot/boot.scr &&
