@@ -26,14 +26,16 @@ install -m 0755 "$here/installer-init.sh" "$ram/init"
 install -m 0755 "$here/stream-payload.sh" "$ram/bin/stream-payload"
 
 # Exercise the exact ARM archive pipeline before packaging an installer.
+echo 'Testing the ARM firmware stream'
+mknod -m 666 "$ram/dev/null" c 1 3
 mkdir "$work/sample"
 head -c 131072 /dev/urandom > "$work/sample/check"
 tar -czf "$work/sample.tar.gz" -C "$work/sample" check
 sample_size=$(stat -c %s "$work/sample.tar.gz")
 sample_sha=$(sha256sum "$work/sample.tar.gz" | cut -d' ' -f1)
-chroot "$ram" /bin/stream-payload "$sample_size" "$sample_sha" /rootfs < "$work/sample.tar.gz"
+timeout --kill-after=5s 45s chroot "$ram" /bin/stream-payload "$sample_size" "$sample_sha" /rootfs < "$work/sample.tar.gz"
 cmp "$work/sample/check" "$ram/rootfs/check"
-rm "$ram/rootfs/check"
+rm "$ram/rootfs/check" "$ram/dev/null"
 file=$out/quartermaster-pocketchip-rootfs.tar.gz
 printf 'SIZE=%s\nDIGEST=%s\n' "$(stat -c %s "$file")" "$(sha256sum "$file" | cut -d' ' -f1)" \
     > "$ram/etc/payload"
