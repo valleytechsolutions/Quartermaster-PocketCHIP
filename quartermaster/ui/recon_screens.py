@@ -369,7 +369,7 @@ class Categories(Screen, ListMixin):
             on = name in enabled
             c.text((72, y + 2), drive_watch.NAMES[name], font("ui", 10), TEXT if on else FAINT, width=180)
             c.rect((W - 44, y + 3, W - 18, y + 12), fill=GOLD if on else SURFACE_2, radius=5)
-            c.draw.ellipse((W - 30 if on else W - 43, y + 4, W - 21 if on else W - 34, y + 11),
+            c.ellipse((W - 30 if on else W - 43, y + 4, W - 21 if on else W - 34, y + 11),
                            fill=GOLD_INK if on else MUTED)
         self.scrollbar(c, len(names), self.VISIBLE)
 
@@ -478,7 +478,7 @@ class AlertTypes(Screen, ListMixin):
             c.text_right(W - 50, y + 3, c.fit(tone, 82, font("mono", 8)), font("mono", 8),
                          FAINT if quiet else GOLD if selected else MUTED)
             c.rect((W - 44, y + 3, W - 18, y + 12), fill=GOLD if on else SURFACE_2, radius=5)
-            c.draw.ellipse((W - 30 if on else W - 43, y + 4, W - 21 if on else W - 34, y + 11),
+            c.ellipse((W - 30 if on else W - 43, y + 4, W - 21 if on else W - 34, y + 11),
                            fill=GOLD_INK if on else MUTED)
         self.scrollbar(c, len(names), self.VISIBLE)
 

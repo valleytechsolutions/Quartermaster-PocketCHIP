@@ -121,7 +121,7 @@ def draw_route(c, box, parts, here, face, heading=None):
     scale = radius / outer
     for part in (0.5, 1.0):
         r = int(radius * part)
-        c.draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=LINE)
+        c.ellipse((cx - r, cy - r, cx + r, cy + r), outline=LINE)
     c.line((cx, cy - radius, cx, cy - radius + 4), fill=MUTED)
     c.put((cx + 3, y0 + 2), "N", face, MUTED)
     if here is not None:
@@ -131,14 +131,14 @@ def draw_route(c, box, parts, here, face, heading=None):
     first = 0
     for part in parts:
         if len(part) > 1:
-            c.draw.line(dots[first:first + len(part)], fill=GOLD, width=1)
+            c.line(dots[first:first + len(part)], fill=GOLD, width=1)
         else:
-            c.draw.point(dots[first], fill=GOLD)
+            c.point(dots[first], fill=GOLD)
         first += len(part)
     if dots:
-        c.draw.ellipse((dots[0][0] - 1, dots[0][1] - 1, dots[0][0] + 1, dots[0][1] + 1), fill=MUTED)
+        c.ellipse((dots[0][0] - 1, dots[0][1] - 1, dots[0][0] + 1, dots[0][1] + 1), fill=MUTED)
         x, y = dots[-1]
-        c.draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill=GOLD)
+        c.ellipse((x - 3, y - 3, x + 3, y + 3), fill=GOLD)
         if heading is not None:
             angle = math.radians(heading)
             c.line((x, y, x + 9 * math.sin(angle), y - 9 * math.cos(angle)), fill=WHITE)

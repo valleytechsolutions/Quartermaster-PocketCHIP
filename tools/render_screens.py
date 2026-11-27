@@ -547,6 +547,7 @@ def main():
                         help="also write both Waveshare HAT screens as waveshare-preview.png")
     parser.add_argument("--diy", action="store_true",
                         help="write only the pictures of the DIY screens, in diy/128 and diy/240 under --out")
+    parser.add_argument("--pocketchip", action="store_true", help="render the PocketCHIP screens at native 480 by 272")
     args = parser.parse_args()
     if args.diy and not features.check("raqm"):
         sys.exit(NO_RAQM + " Install libraqm0 and libfribidi0 first.")
@@ -564,6 +565,30 @@ def main():
             for name, picture in shots.items():
                 picture.save(folder / (name + ".png"))
         print("%d DIY pictures in %s" % (sum(map(len, pictures.values())), out / "diy"))
+        return
+    if args.pocketchip:
+        from unittest.mock import patch
+        from quartermaster.ui.pocketchip import Disk, PocketHome, detail_frame
+
+        class Pocket(Display):
+            profile = "pocketchip"
+
+        old_logs(root)
+        app = build(root, display=Pocket())
+        home = app.stack[0] = PocketHome(app.display)
+
+        def pocket_shot(name):
+            picture = home.native(app) if app.screen is home else detail_frame(steady(app))
+            assert picture.size == (480, 272)
+            picture.save(out / (name + ".png"))
+
+        tour(app, root, pocket_shot)
+        app.home()
+        app.push(Disk())
+        with patch("quartermaster.ui.pocketchip.disk_active", return_value=False):
+            pocket_shot("usb-disk")
+        app.shutdown()
+        print("%d PocketCHIP screenshots in %s" % (len(list(out.glob("*.png"))), out))
         return
 
     def save(image, name):

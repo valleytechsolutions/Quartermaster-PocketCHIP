@@ -81,6 +81,7 @@ chroot "$root" chronyd -p >/dev/null
 chroot "$root" getent shadow pocket | awk -F: '$2 !~ /^[!*]/ && $3 == "0" { found=1 } END { exit !found }'
 chroot "$root" id -nG pocket | tr ' ' '\n' | grep -x sudo >/dev/null
 # Both blobs are needed by the MT7921U Wi-Fi driver.
+test -x "$root/usr/sbin/iw"
 for name in WIFI_MT7961_patch_mcu_1_2_hdr WIFI_RAM_CODE_MT7961_1; do
     test -s "$root/usr/lib/firmware/mediatek/$name.bin"
 done

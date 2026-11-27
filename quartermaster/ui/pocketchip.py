@@ -8,20 +8,27 @@ import shutil
 import subprocess
 import tempfile
 import time
-import tkinter as tk
-
-from PIL import Image, ImageTk
 
 from . import icons, screens
-from .gfx import AMBER, GOLD, GREEN, LINE, MUTED, SURFACE, SURFACE_2, TEXT, Canvas, font, image
+from .gfx import AMBER, GOLD, GREEN, H, LINE, MUTED, POCKET_COLORS, POCKET_CONTENT, SURFACE, SURFACE_2, TEXT, Canvas, font
 from .keys import EVENT, EV_KEY, Key
 
 WIDTH, HEIGHT = 480, 272
-BAR = 234
+BAR = POCKET_CONTENT[1]
 CONTROLS = (("Back", "ESC"), ("Left", "LEFT"), ("Up", "UP"), ("Down", "DOWN"),
             ("Right", "RIGHT"), ("Open", "ENTER"))
 SPECIAL_KEYS = {"Escape": "ESC", "BackSpace": "BACKSPACE", "Return": "ENTER", "KP_Enter": "ENTER",
                 "space": "SPACE", "Prior": "PAGEUP", "Next": "PAGEDOWN"}
+
+def detail_frame(frame):
+    canvas = Canvas((WIDTH, HEIGHT), palette=POCKET_COLORS)
+    canvas.paste(frame, ((WIDTH - POCKET_CONTENT[0]) // 2, 0))
+    canvas.rect((0, BAR, WIDTH, HEIGHT), fill=SURFACE)
+    for i, (label, _) in enumerate(CONTROLS):
+        x = i * 80
+        canvas.rect((x, BAR, x + 79, HEIGHT), fill=SURFACE, outline=LINE)
+        canvas.text_center(x + 40, BAR + 10, label, font("bold", 14), TEXT)
+    return canvas.image
 
 
 def tile_bounds(index):
@@ -62,9 +69,9 @@ class PocketHome(screens.Home):
         pass
 
     def native(self, app):
-        canvas = Canvas((WIDTH, HEIGHT))
+        canvas = Canvas((WIDTH, HEIGHT), palette=POCKET_COLORS)
         canvas.rect((0, 0, WIDTH, 43), fill=SURFACE)
-        canvas.paste(image("quartermaster-logo-dark.png", (37, 33)), (11, 5))
+        canvas.asset("quartermaster-logo-dark.png", (37, 33), (11, 5))
         canvas.text((58, 6), "QUARTERMASTER", font("display", 22), GOLD)
         canvas.text_right(468, 5, "PocketCHIP", font("monob", 13), MUTED)
         canvas.text_right(468, 23, datetime.now(timezone.utc).strftime("%H:%M UTC"), font("mono", 11), TEXT)
@@ -193,6 +200,8 @@ class PocketDisplay:
     profile, width, height = "pocketchip", WIDTH, HEIGHT
 
     def __init__(self):
+        import tkinter as tk
+
         self.queue = deque()
         self.app = self.photo = self.shell = self.touch = None
         self.shell_visible = False
@@ -267,7 +276,7 @@ class PocketDisplay:
         action = touch_action(self.touch, (event.x, event.y), tiles)
         self.touch = None
         if isinstance(screen, Disk) and action is None and 35 <= event.x < 440:
-            logical_y = event.y * 170 // BAR
+            logical_y = event.y * H // BAR
             if 108 <= logical_y < 149:
                 action = "C" if logical_y >= 129 else "ENTER"
         if action:
@@ -304,15 +313,10 @@ class PocketDisplay:
         if self.app and self.app.screen is self.home:
             picture = self.home.native(self.app)
         else:
-            canvas = Canvas((WIDTH, HEIGHT))
-            canvas.paste(frame.resize((440, BAR), Image.Resampling.BILINEAR), (20, 0))
-            canvas.rect((0, BAR, WIDTH, HEIGHT), fill=SURFACE)
-            for i, (label, _) in enumerate(CONTROLS):
-                x = i * 80
-                canvas.rect((x, BAR, x + 79, HEIGHT), fill=SURFACE, outline=LINE)
-                canvas.text_center(x + 40, BAR + 11, label, font("bold", 13), TEXT)
-            picture = canvas.image
+            picture = detail_frame(frame)
         if self.photo is None:
+            from PIL import ImageTk
+
             self.photo = ImageTk.PhotoImage(picture, master=self.window)
             self.frame.configure(image=self.photo)
         else:

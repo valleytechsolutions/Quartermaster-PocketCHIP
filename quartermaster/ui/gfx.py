@@ -30,6 +30,14 @@ GOLD_DIM = (96, 70, 4)
 GOLD_INK = (26, 18, 0)
 VIOLET = (178, 140, 255)
 
+POCKET_CONTENT = (440, 234)
+POCKET_SCALE = 440 / W
+POCKET_COLORS = {
+    BG: (7, 12, 18), SURFACE: (18, 27, 37), SURFACE_2: (28, 42, 57), LINE: (63, 82, 101),
+    TEXT: (249, 252, 255), MUTED: (191, 209, 225), FAINT: (143, 164, 185),
+    GOLD: (255, 205, 64), GREEN: (105, 246, 141), CYAN: (91, 218, 255),
+}
+
 BAND_COLOR = {"2.4": GREEN, "5": CYAN, "6": VIOLET}
 
 STATUS_H = 18
@@ -67,6 +75,10 @@ def image(name, size=None):
 def _length(f, text):
     return f.getlength(text, "L")
 
+@lru_cache(maxsize=128)
+def _at_size(f, size):
+    return f.font_variant(size=size)
+
 
 @lru_cache(maxsize=1024)
 def _stamp(f, text, anchor, fx, fy):
@@ -88,17 +100,34 @@ def _stamp(f, text, anchor, fx, fy):
 class Canvas:
     """A PIL image with the handful of primitives the screens need."""
 
-    def __init__(self, size=(W, H)):
-        self.image = Image.new("RGB", size, BG)
+    def __init__(self, size=(W, H), *, scale=1, palette=None):
+        self.scale = scale
+        self.palette = palette or {}
+        self.image = Image.new("RGB", size, self.color(BG))
         self.draw = ImageDraw.Draw(self.image)
         self.selected_row = None
 
+    def color(self, value):
+        return self.palette.get(value, value)
+
+    def _font(self, f):
+        if self.scale != 1 and isinstance(f, ImageFont.FreeTypeFont):
+            return _at_size(f, round(f.size * self.scale))
+        return f
+
+    def _box(self, values):
+        return tuple(round(value * self.scale) for value in values) if self.scale != 1 else values
+
     def text_width(self, text, f):
-        return _length(f, one_line(text))
+        return _length(self._font(f), one_line(text)) / self.scale
 
     def put(self, xy, text, f, fill=TEXT, anchor="la"):
         """Draw the text exactly as given, at the anchor."""
         text = one_line(text)
+        if self.scale != 1:
+            xy = tuple(round(value * self.scale * 4) / 4 for value in xy)
+        f = self._font(f)
+        fill = self.color(fill)
         x, y = xy
         fx, fy = math.modf(x)[0], math.modf(y)[0]
         if fx < 0 or fy < 0 or not isinstance(f, ImageFont.FreeTypeFont):
@@ -154,16 +183,33 @@ class Canvas:
         return lines
 
     def rect(self, box, fill=None, outline=None, radius=0, width=1):
+        box = self._box(box)
+        fill, outline = self.color(fill), self.color(outline)
+        radius, width = round(radius * self.scale), max(1, round(width * self.scale))
         if radius:
             self.draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
         else:
             self.draw.rectangle(box, fill=fill, outline=outline, width=width)
 
     def line(self, points, fill=LINE, width=1):
-        self.draw.line(points, fill=fill, width=width)
+        if self.scale != 1:
+            points = [self._box(point) for point in points] if isinstance(points[0], (list, tuple)) else self._box(points)
+        self.draw.line(points, fill=self.color(fill), width=max(1, round(width * self.scale)))
 
-    def paste(self, img, xy):
-        self.image.paste(img, (int(xy[0]), int(xy[1])), img if img.mode == "RGBA" else None)
+    def ellipse(self, box, fill=None, outline=None, width=1):
+        self.draw.ellipse(self._box(box), fill=self.color(fill), outline=self.color(outline),
+                          width=max(1, round(width * self.scale)))
+
+    def point(self, xy, fill):
+        self.draw.point(self._box(xy), fill=self.color(fill))
+
+    def paste(self, img, xy, *, native=False, resample=Image.Resampling.LANCZOS):
+        if self.scale != 1 and not native:
+            img = img.resize(self._box(img.size), resample)
+        self.image.paste(img, tuple(map(int, self._box(xy))), img if img.mode == "RGBA" else None)
+
+    def asset(self, name, size, xy):
+        self.paste(image(name, self._box(size)), xy, native=True)
 
     def select(self, y, height=15, x0=4, x1=W - 8):
         """Highlight behind the chosen row of a list."""

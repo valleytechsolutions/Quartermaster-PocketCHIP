@@ -18,7 +18,7 @@ def manifest(directory):
         path = directory / name
         with path.open("rb") as source:
             files[name] = {"sha256": hashlib.file_digest(source, "sha256").hexdigest(), "size": path.stat().st_size}
-    return {"format": "quartermaster-pocketchip-1", "files": files}
+    return {"format": "quartermaster-pocketchip-2", "files": files}
 
 
 if __name__ == "__main__":

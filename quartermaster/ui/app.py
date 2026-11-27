@@ -16,8 +16,8 @@ from ..nodes import NodeManager
 from ..recon_engine import AlertSound, Recon
 from ..setup_server import SetupServer
 from . import icons, recon_screens, screens
-from .gfx import (AMBER, FOOTER_H, GOLD, GREEN, H, LINE, MUTED, RED, STATUS_H, SURFACE, TEXT, W, Canvas, clock,
-                  font, image)
+from .gfx import (AMBER, FOOTER_H, GOLD, GREEN, H, LINE, MUTED, POCKET_COLORS, POCKET_CONTENT, POCKET_SCALE, RED,
+                  STATUS_H, SURFACE, TEXT, W, Canvas, clock, font)
 from .keys import navigation
 
 STALL_SECONDS = 10
@@ -408,9 +408,9 @@ class App:
             self._deaf = True
             return
         picture = self.compose()
-        c = Canvas()
-        c.image.paste(picture, (0, 0))
-        c.image.paste(self._shade, (0, 0), self._shade)
+        c = self._canvas()
+        c.paste(picture, (0, 0), native=True)
+        c.paste(self._shade, (0, 0))
         c.rect((50, 68, W - 50, 102), fill=SURFACE, outline=GOLD, radius=8)
         c.text_center(W // 2, 78, text, font("bold", 11), GOLD)
         self.display.show(c.image)
@@ -841,12 +841,15 @@ class App:
         self.pop()
         self.toast("Log deleted")
 
+    def _canvas(self):
+        return Canvas(POCKET_CONTENT, scale=POCKET_SCALE, palette=POCKET_COLORS) if self.pocketchip else Canvas()
+
     def compose(self):
         top = self.stack[-1]
         modal = isinstance(top, screens.Modal)
         under = next(s for s in reversed(self.stack) if not isinstance(s, screens.Modal))
         if not self.square:
-            c = Canvas()
+            c = self._canvas()
             if under.chrome:
                 self.status_bar(c, under)
             under.render(c, self)
@@ -863,7 +866,7 @@ class App:
             recon_screens.drive_alert_banner(c, self, under)
         banner = bool(shown) and recon_screens.banner_y(self, under) == recon_screens.BANNER_TOP
         if modal:
-            c.image.paste(self._shade, (0, 0), self._shade)
+            c.paste(self._shade, (0, 0))
             top.render(c, self)
         if under.chrome:
             self.footer(c, top)
@@ -918,7 +921,7 @@ class App:
     def status_bar(self, c, screen):
         c.rect((0, 0, W, STATUS_H - 1), fill=SURFACE)
         c.line((0, STATUS_H, W, STATUS_H), fill=LINE)
-        c.paste(image("quartermaster-logo-dark.png", (22, 16)), (3, 1))
+        c.asset("quartermaster-logo-dark.png", (22, 16), (3, 1))
         f, battery = font("bold", 11), self.hw.battery
         parts = self.indicators(c)
         if battery:
@@ -992,7 +995,7 @@ class App:
         def paint(right):
             c.rect((right - width, 3, right, 15), fill=REC_FILL if color == RED else SURFACE, radius=6)
             blink = int(time.monotonic() * 2) % 2 == 0
-            c.draw.ellipse((right - width + 5, 6, right - width + 11, 12),
+            c.ellipse((right - width + 5, 6, right - width + 11, 12),
                            fill=color if blink else tuple(part // 2 for part in color))
             c.text((right - width + 14, 4), text, small, color)
         return width, paint

@@ -30,24 +30,7 @@ format_nand() {
         mkfs.ubifs -x zlib /dev/ubi0_0 &&
         mount -t ubifs /dev/ubi0_0 /rootfs
 }
-stream_payload() {
-    set -o pipefail
-    mkfifo /run/rootfs-hash
-    sha256sum </run/rootfs-hash >/run/received & reader=$!
-    # BusyBox ash prefers its applets. UBIFS does not support POSIX ACLs.
-    if /usr/bin/dd bs=65536 iflag=fullblock,count_bytes count="$SIZE" status=none <&3 |
-        tee /run/rootfs-hash | gzip -dc |
-        /usr/bin/tar --xattrs --xattrs-include='*' --xattrs-exclude='system.posix_acl_*' \
-            --no-acls --warning=no-timestamp --numeric-owner -xf - -C /rootfs >&2; then
-        wait "$reader"
-        grep -qx "$DIGEST  -" /run/received &&
-            test -s /rootfs/boot/boot.scr &&
-            test -s /rootfs/boot/pocketchip.dtb
-    else
-        wait "$reader" || true
-        return 1
-    fi
-}
+link_verified=no
 
 while :; do
     if ! stty -F /dev/ttyGS0 raw -echo -ixon -ixoff; then
@@ -67,14 +50,32 @@ while :; do
             else
                 echo 'QMERROR The internal NAND geometry is not supported' >&3
             fi
+        elif [ "$line" = QMLINK ] && [ -n "${geometry:-}" ]; then
+            # Known binary pattern from the browser, large enough to exercise USB buffering.
+            link_verified=no
+            echo QMLINKREADY >&3
+            if /usr/bin/dd bs=4096 iflag=fullblock count=32 status=none <&3 |
+                sha256sum | grep -qx '59f410ae5e17962412e2aed4f815918f634932f2abf084f00bb638c4db017850  -'; then
+                link_verified=yes
+                echo QMLINKOK >&3
+            else
+                echo 'QMERROR USB transfer check failed before erasing NAND' >&3
+                while :; do sleep 60; done
+            fi
         elif [ "$line" = "QMFLASH $SIZE $DIGEST" ] && [ -n "${geometry:-}" ]; then
+            if [ "$link_verified" != yes ]; then
+                echo 'QMERROR Verify the USB transfer before erasing NAND' >&3
+                continue
+            fi
             case $geometry in 1280|1664) ;; *) continue;; esac
             if ! format_nand; then
                 echo 'QMERROR Failed to initialize NAND root filesystem' >&3
                 break
             fi
             echo QMRECEIVE >&3
-            if stream_payload && sync && umount /rootfs && ubidetach /dev/ubi_ctrl -m 4; then
+            if /bin/stream-payload "$SIZE" "$DIGEST" /rootfs <&3 >&2 &&
+                test -s /rootfs/boot/boot.scr && test -s /rootfs/boot/pocketchip.dtb &&
+                sync && umount /rootfs && ubidetach /dev/ubi_ctrl -m 4; then
                 echo QMSAVED >&3
             else
                 echo 'QMERROR Transfer or NAND verification failed' >&3

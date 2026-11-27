@@ -10,13 +10,15 @@ import os
 import re
 import time
 
+from PIL import Image
+
 from .. import (__version__, accounts, adsb, config, flasher, hardware, lora, mesh, powerguard, qr, recon,
                 updates_check, uploads, wigle)
 from ..nodes import NEWER, NO_HUB, NOT_ON_HUB, NOT_PLUGGED, OLDER, PAIR_SECONDS, UNPLUGGED
 from ..tracker import BLE, BT, WIFI
 from . import icons, splash
 from .gfx import (AMBER, BAND_COLOR, BG, CONTENT_BOTTOM, CONTENT_TOP, CYAN, FAINT, GOLD, GOLD_DIM, GOLD_INK, GREEN,
-                  LINE, MUTED, RED, SURFACE, SURFACE_2, TEXT, W, ago, clock, font, image, rssi_color)
+                  LINE, MUTED, RED, SURFACE, SURFACE_2, TEXT, W, ago, clock, font, rssi_color)
 
 TOP = CONTENT_TOP + 3
 WHITE = (255, 255, 255)
@@ -273,7 +275,7 @@ class Splash(Screen):
     def render(self, c, app):
         if self.started is None:
             self.started = time.monotonic()
-        c.image.paste(splash.frame(min(1.0, (time.monotonic() - self.started) / splash.SECONDS)), (0, 0))
+        c.paste(splash.frame(min(1.0, (time.monotonic() - self.started) / splash.SECONDS)), (0, 0))
 
     def done(self):
         return self.started is not None and time.monotonic() - self.started >= splash.SECONDS + splash.HOLD
@@ -403,7 +405,7 @@ class Wardrive(Screen):
         c.rect((4, y, W - 4, y + 43), fill=SURFACE, radius=5)
         c.rect((4, y, 7, y + 43), fill=AMBER, radius=1)
         on = int(time.monotonic() * 2) % 2 == 0
-        c.draw.ellipse((14, y + 7, 22, y + 15), fill=AMBER if on else SURFACE, outline=AMBER)
+        c.ellipse((14, y + 7, 22, y + 15), fill=AMBER if on else SURFACE, outline=AMBER)
         c.text((28, y + 2), "Waiting for GPS fix", font("display", 16), AMBER, width=W - 40)
         detail, hint = gps_wait(app, s)
         c.text((14, y + 21), detail, font("ui", 10), TEXT, width=W - 26)
@@ -1010,15 +1012,15 @@ def upload_mark(c, x, y, mark):
     """One dot per site: green sent, amber waiting, red refused, hollow when no key is saved."""
     box = (x - 4, y, x + 4, y + 8)
     if mark == "done":
-        c.draw.ellipse(box, fill=GREEN)
+        c.ellipse(box, fill=GREEN)
     elif mark == "rejected":
-        c.draw.ellipse(box, fill=RED)
+        c.ellipse(box, fill=RED)
     elif mark == "waiting":
-        c.draw.ellipse(box, outline=AMBER, width=2)
+        c.ellipse(box, outline=AMBER, width=2)
     elif mark == "none":
         c.line((x - 3, y + 4, x + 3, y + 4), fill=FAINT)
     else:
-        c.draw.ellipse(box, outline=LINE, width=1)
+        c.ellipse(box, outline=LINE, width=1)
 
 
 class Logs(Screen, ListMixin):
@@ -1386,7 +1388,8 @@ class PhoneSetup(Screen):
         picture = self.code[1]
         x = 8
         if picture is not None:
-            c.paste(picture, (4, CONTENT_TOP + (CONTENT_BOTTOM - CONTENT_TOP - picture.height) // 2 + 1))
+            c.paste(picture, (4, CONTENT_TOP + (CONTENT_BOTTOM - CONTENT_TOP - picture.height) // 2 + 1),
+                    resample=Image.Resampling.NEAREST)
             x = 4 + picture.width + 8
         c.text((x, TOP), "Scan with your phone", font("bold", 11), GOLD)
         c.text((x, TOP + 16), "or open this in a browser:", font("ui", 9), MUTED)
@@ -2185,7 +2188,7 @@ class About(Screen):
         return [("T", "Tips"), ("Esc", "Back")]
 
     def render(self, c, app):
-        c.paste(image("quartermaster-logo-dark.png", (120, 84)), (8, TOP + 3))
+        c.asset("quartermaster-logo-dark.png", (120, 84), (8, TOP + 3))
         c.text((126, TOP + 2), "Quartermaster", font("display", 17), GOLD)
         c.text((126, TOP + 23), "Version %s" % __version__, font("ui", 10), TEXT)
         c.text((126, TOP + 36), "Wardriver for every radio", font("ui", 9), MUTED)
@@ -2197,8 +2200,8 @@ class About(Screen):
             c.text((126, TOP + 69 + i * 8), line, font("ui", 7), MUTED)
         y = CONTENT_BOTTOM - 37
         c.rect((8, y, W - 8, y + 34), fill=WHITE, radius=6)
-        c.paste(image("bwm-logo.png", (28, 28)), (16, y + 3))
-        c.paste(image("vts-logo.png", (28, 28)), (W - 42, y + 3))
+        c.asset("bwm-logo.png", (28, 28), (16, y + 3))
+        c.asset("vts-logo.png", (28, 28), (W - 42, y + 3))
         c.text_center(W // 2, y + 5, "Valleytech Solutions", font("bold", 11), (0, 0, 0))
         c.text_center(W // 2, y + 19, "GPL-3.0 open source", font("ui", 9), (90, 90, 90))
 

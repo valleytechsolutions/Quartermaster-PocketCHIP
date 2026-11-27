@@ -49,6 +49,10 @@ jobs:
             test -s pocketchip.json
             zip -0q "$asset" ./*
           )
+          pictures="$RUNNER_TEMP/screens"
+          screens_asset="$RUNNER_TEMP/quartermaster-pocketchip-screens-$PREVIEW_TAG.zip"
+          gh run download "$FIRMWARE_RUN" --name pocketchip-screen-renders --dir "$pictures"
+          (cd "$pictures" && zip -q "$screens_asset" ./*.png)
           printf '%s\n' "$RELEASE_NOTES" > "$RUNNER_TEMP/notes.md"
-          gh release create "$PREVIEW_TAG" "$asset" --title "Quartermaster for PocketCHIP $PREVIEW_TAG" \
+          gh release create "$PREVIEW_TAG" "$asset" "$screens_asset" --title "Quartermaster for PocketCHIP $PREVIEW_TAG" \
             --target "$sha" --prerelease --notes-file "$RUNNER_TEMP/notes.md"

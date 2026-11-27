@@ -123,4 +123,4 @@ def render(name, size, color):
 
 
 def draw(canvas, name, x, y, size, color):
-    canvas.paste(render(name, int(size), tuple(color)), (x, y))
+    canvas.paste(render(name, int(size * canvas.scale), tuple(canvas.color(color))), (x, y), native=True)

@@ -10,10 +10,10 @@ trap 'rm -rf -- "$work"' EXIT
 ram=$work/ram
 mkdir -p "$ram"/{bin,dev,proc,sys,rootfs,etc,run}
 install "$root/usr/bin/busybox" "$ram/bin/busybox"
-for applet in sh cat chmod grep gzip mkdir mkfifo mount reboot sed sha256sum sleep stty sync tee umount; do
+for applet in sh cat chmod grep kill mkdir mkfifo mktemp mount reboot rm sed sha256sum sleep stty sync tee umount; do
     ln -s busybox "$ram/bin/$applet"
 done
-for bin in /usr/bin/dd /usr/bin/tar /usr/sbin/ubiattach /usr/sbin/ubidetach \
+for bin in /usr/bin/dd /usr/bin/gzip /usr/bin/tar /usr/sbin/ubiattach /usr/sbin/ubidetach \
     /usr/sbin/ubiformat /usr/sbin/ubimkvol /usr/sbin/mkfs.ubifs; do
     install -D "$root$bin" "$ram$bin"
     while read -r library; do
@@ -23,6 +23,17 @@ for bin in /usr/bin/dd /usr/bin/tar /usr/sbin/ubiattach /usr/sbin/ubidetach \
         awk '{for (i=1;i<=NF;i++) if ($i ~ /^\//) print $i}')
 done
 install -m 0755 "$here/installer-init.sh" "$ram/init"
+install -m 0755 "$here/stream-payload.sh" "$ram/bin/stream-payload"
+
+# Exercise the exact ARM archive pipeline before packaging an installer.
+mkdir "$work/sample"
+head -c 131072 /dev/urandom > "$work/sample/check"
+tar -czf "$work/sample.tar.gz" -C "$work/sample" check
+sample_size=$(stat -c %s "$work/sample.tar.gz")
+sample_sha=$(sha256sum "$work/sample.tar.gz" | cut -d' ' -f1)
+chroot "$ram" /bin/stream-payload "$sample_size" "$sample_sha" /rootfs < "$work/sample.tar.gz"
+cmp "$work/sample/check" "$ram/rootfs/check"
+rm "$ram/rootfs/check"
 file=$out/quartermaster-pocketchip-rootfs.tar.gz
 printf 'SIZE=%s\nDIGEST=%s\n' "$(stat -c %s "$file")" "$(sha256sum "$file" | cut -d' ' -f1)" \
     > "$ram/etc/payload"

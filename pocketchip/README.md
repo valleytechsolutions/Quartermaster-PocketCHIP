@@ -4,18 +4,23 @@
 
 - You need a Next Thing Co. PocketCHIP, a micro-USB **data** cable, a short jumper, and a computer running desktop Chrome or Edge.
 - **Flashing erases the PocketCHIP’s internal NAND**, including files, settings and logs. Back up anything you want to keep from the existing installation.
-- This is a preview. An earlier image booted from internal NAND on a physical PocketCHIP after a USB recovery install. The browser install and the updated touchscreen, UART GPS and Alfa adapter support still need end-to-end hardware checks.
+- This is a preview. An earlier image booted from internal NAND on a physical PocketCHIP using USB recovery. The Alfa fix was checked on that handheld. The updated browser install, display and touchscreen still need a hardware pass.
 
 ## Install with the web flasher
 
-1. Download the firmware ZIP under **Assets**, then extract it. The extracted folder contains `pocketchip.json`. Open the flasher in Chrome or Edge and select that folder. [Firmware downloads](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases) · [Web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/)
-2. Shut down the PocketCHIP and unplug micro-USB. With the screen facing you and the keyboard below it, bridge the two rightmost holes in the top breakout row. The last hole is **FEL** and the one beside it is **GROUND**. Reconnect the micro-USB data cable. A blank screen is normal in FEL mode. [PocketCHIP board files](https://github.com/NextThingCo/PocketCHIP-PCB/tree/master/v1_0)
-3. Choose **Check FEL connection**. If Windows cannot open the board, run Zadig, choose **Options → List All Devices**, and select the entry with USB ID **1F3A:EFE8**. Confirm the ID before installing **WinUSB**, then retry the connection check. [Zadig](https://zadig.akeo.ie/)
-4. Choose **Start RAM installer**. Wait for the PocketCHIP USB serial device, then choose **Check NAND** and select that port. The flasher checks compatibility before enabling a write.
-5. Choose **Write filesystem** and confirm the erase. Leave USB connected until the flasher reports **Filesystem verified and saved**. Keep the flasher tab open for the next step.
-6. With the jumper still fitted, power the PocketCHIP off and reconnect it in FEL mode. Choose **Install bootloader** and wait for the first-boot password prompt. After setup, shut down from Terminal with `sudo poweroff`, unplug the cable, remove the jumper and power on again to verify it boots from internal NAND.
+1. Open the flasher in desktop Chrome or Edge. It loads the current preview automatically. [Web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/)
+2. Shut down the PocketCHIP and unplug micro-USB. Hold it with the screen facing you and the keyboard below it. Bridge the two rightmost holes in the top breakout row, **GROUND** and **FEL**, then reconnect the micro-USB data cable. A blank screen is normal in FEL mode. [PocketCHIP board files](https://github.com/NextThingCo/PocketCHIP-PCB/tree/master/v1_0)
+3. Confirm you’ve backed up your files, then click **Flash PocketCHIP**. In the browser picker, select the **Allwinner FEL** device. The flasher loads a temporary installer into memory.
+4. Give the installer about 30 seconds to start, then click **Continue flash**. Pick **PocketCHIP RAM installer** or the new USB serial port that appeared after Step 3. The flasher checks the NAND model, downloads and verifies the archive, and tests the USB link before it can erase storage. Leave the tab open and keep USB connected while it writes.
+5. At **Filesystem verified and saved**, keep the tab open and leave the jumper in place. Power off the PocketCHIP, unplug USB and reconnect it in FEL mode. Click **Finish flash** and select the Allwinner device again. Keep USB connected until the first-boot password prompt appears.
+6. Complete the first-boot password change below. After the launcher appears, open **Terminal** with **T** and run `sudo poweroff`. Once it has shut down, unplug USB, remove the jumper, and power on to verify it boots from internal NAND.
 
-If the filesystem write times out, power off and re-enter FEL, then start again at **Start RAM installer**. Wait for the saved confirmation before installing the bootloader.
+### If the device doesn’t appear or flashing stops
+
+- **Windows can’t open FEL.** In Zadig, use **Options → List All Devices** and find USB ID **1F3A:EFE8**. Confirm both numbers and install **WinUSB** for that entry. Leave existing drivers for mice, receivers and other devices alone. [Zadig](https://zadig.akeo.ie/)
+- **The serial port is missing.** Wait for the RAM installer to start and reopen the picker. If it still doesn’t appear, close any terminal holding the USB serial port. Use a known data cable and try a direct USB port.
+- **The USB check or filesystem write fails.** Power off and reconnect in FEL mode, then start again at **Flash PocketCHIP**. Wait for **Filesystem verified and saved** before continuing to the bootloader. Keep the jumper in place until the first-boot shutdown.
+- **Use a local copy of the firmware.** Download the current firmware ZIP under **Assets**, extract it and select the folder containing `pocketchip.json` under **Use a downloaded firmware bundle** on the flasher. The site runs the same verification on these files. The release also contains the 480 × 272 screen renders. [Firmware downloads and screen renders](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases)
 
 ## First boot and updates
 
@@ -78,7 +83,7 @@ For clock sync from a USB GPS, add the receiver’s device to the `DEVICES` line
 
 ## Alfa tri-band USB adapters
 
-The **AWUS036AXM** and **AWUS036AXML** use MediaTek’s MT7921AUN. The preview includes the `mt7921u` kernel module and Debian’s `firmware-mediatek` package. Unplug and reconnect the adapter, then open **Hardware** to check whether it appears. If it keeps disconnecting or reports a power fault, try a powered USB hub. [ALFA AWUS036AXM](https://www.alfa.com.tw/products/awus036axm) · [ALFA AWUS036AXML](https://www.alfa.com.tw/products/awus036axml) · [Debian firmware files](https://packages.debian.org/trixie/all/firmware-mediatek/filelist)
+The **AWUS036AXM** and **AWUS036AXML** use MediaTek’s MT7921AUN. The preview includes the `mt7921u` kernel module and Debian’s `firmware-mediatek` package. Preview 2 also makes Debian’s `iw` utility visible to the launcher so **Hardware** can read the adapter’s supported bands. Unplug and reconnect the adapter, then open **Hardware** to check whether it appears. If it keeps disconnecting or reports a power fault, try a powered USB hub. [ALFA AWUS036AXM](https://www.alfa.com.tw/products/awus036axm) · [ALFA AWUS036AXML](https://www.alfa.com.tw/products/awus036axml) · [Debian firmware files](https://packages.debian.org/trixie/all/firmware-mediatek/filelist)
 
 If **v1.2.10-preview.1** shows **No usable bands reported**, check `command -v iw` in Terminal. If it prints nothing, run `sudo ln -s /usr/sbin/iw /usr/local/bin/iw`, then return to **Hardware**. This lets the running launcher find the Wi-Fi utility without reflashing.
 

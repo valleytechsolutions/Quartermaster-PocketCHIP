@@ -2,12 +2,11 @@ name: PocketCHIP web flasher
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'pocketchip/web/**'
-      - 'quartermaster/assets/quartermaster-logo-dark.png'
-      - '.github/workflows/pocketchip-flasher.yml'
+    inputs:
+      release_tag:
+        description: Published PocketCHIP preview to serve
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -20,6 +19,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     outputs:
       artifact: ${{ steps.stage.outputs.artifact }}
@@ -28,12 +28,28 @@ jobs:
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Test and stage the flasher
         id: stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREVIEW_TAG: ${{ inputs.release_tag }}
         run: |
           node --test pocketchip/web/*.test.mjs
-          install -d build/site
+          [[ "$PREVIEW_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+          asset="quartermaster-pocketchip-$PREVIEW_TAG.zip"
+          gh release download "$PREVIEW_TAG" --pattern "$asset" --dir "$RUNNER_TEMP"
+          bundle="$RUNNER_TEMP/bundle"
+          unzip -q "$RUNNER_TEMP/$asset" -d "$bundle"
+          (cd "$bundle" && sha256sum --check SHA256SUMS)
+          install -d "build/site/firmware/$PREVIEW_TAG"
           cp pocketchip/web/{index.html,style.css,flash.mjs,fel.mjs,thunk.mjs} build/site/
           cp quartermaster/assets/quartermaster-logo-dark.png build/site/quartermaster.png
           cp LICENSE build/site/LICENSE
+          jq -e --arg release "$PREVIEW_TAG" 'select(.format == "quartermaster-pocketchip-2") | .release=$release' \
+            "$bundle/pocketchip.json" > build/site/firmware/pocketchip.json
+          firmware="build/site/firmware/$PREVIEW_TAG"
+          cp "$bundle/"*.{bin,dtb,scr,uimg} "$firmware/"
+          split -b 32M -d -a 2 "$bundle/quartermaster-pocketchip-rootfs.tar.gz" "$firmware/rootfs."
           echo "artifact=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
