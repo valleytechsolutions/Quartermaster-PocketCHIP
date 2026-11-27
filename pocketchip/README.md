@@ -80,6 +80,8 @@ For clock sync from a USB GPS, add the receiver’s device to the `DEVICES` line
 
 The **AWUS036AXM** and **AWUS036AXML** use MediaTek’s MT7921AUN. The preview includes the `mt7921u` kernel module and Debian’s `firmware-mediatek` package. Unplug and reconnect the adapter, then open **Hardware** to check whether it appears. If it keeps disconnecting or reports a power fault, try a powered USB hub. [ALFA AWUS036AXM](https://www.alfa.com.tw/products/awus036axm) · [ALFA AWUS036AXML](https://www.alfa.com.tw/products/awus036axml) · [Debian firmware files](https://packages.debian.org/trixie/all/firmware-mediatek/filelist)
 
+If **v1.2.10-preview.1** shows **No usable bands reported**, check `command -v iw` in Terminal. If it prints nothing, run `sudo ln -s /usr/sbin/iw /usr/local/bin/iw`, then return to **Hardware**. This lets the running launcher find the Wi-Fi utility without reflashing.
+
 If you already have administrator access and the adapter reports missing firmware, run `sudo apt update` and `sudo apt install firmware-mediatek`, then reconnect the adapter. Check the sticker on the adapter for the model if the error persists.
 
 ## Build on Linux
