@@ -232,7 +232,7 @@ class App:
         self.nodes.on_key = lambda key: self.call_soon(lambda: self.change("cluster_key", key))
         self.cap = cap if cap is not None else lora.Cap(getattr(gps, "rails", None))
         self.country_asked = False
-        self.player = tones.Player()
+        self.player = tones.Player(buzzer=tones.POCKETCHIP_BUZZER if self.pocketchip else None)
         self.wardrive_factory = wardrive or (lambda c, g: Wardrive(c, g, root=root, nodes=self.nodes, cap=self.cap,
                                                                    player=self.player,
                                                                    display_profile=getattr(display, "profile", "cardputer")))

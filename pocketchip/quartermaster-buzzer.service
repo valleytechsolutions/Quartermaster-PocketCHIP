@@ -1,0 +1,6 @@
+[Unit]
+Description=Set up the fixed PocketCHIP alert buzzer pulse
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/quartermaster/buzzer-setup

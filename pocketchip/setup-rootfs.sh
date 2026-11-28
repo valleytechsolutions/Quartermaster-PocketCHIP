@@ -20,11 +20,12 @@ rm -f /var/lib/apt/lists/*_Packages* /var/lib/apt/lists/*_InRelease
 
 getent group quartermaster-radio >/dev/null || groupadd --system quartermaster-radio
 getent group quartermaster-usbreset >/dev/null || groupadd --system quartermaster-usbreset
+getent group quartermaster-buzzer >/dev/null || groupadd --system quartermaster-buzzer
 id pocket >/dev/null 2>&1 || useradd --create-home --shell /bin/bash pocket
 getent group render >/dev/null || groupadd --system render
 getent group input >/dev/null || groupadd --system input
 getent group netdev >/dev/null || groupadd --system netdev
-usermod -aG video,render,input,dialout,audio,netdev,quartermaster-radio,sudo pocket
+usermod -aG video,render,input,dialout,audio,netdev,quartermaster-radio,quartermaster-buzzer,sudo pocket
 passwd --lock root
 # Public first-boot password. PAM requires the local user to replace it before login.
 printf '%s\n' 'pocket:chip' | chpasswd

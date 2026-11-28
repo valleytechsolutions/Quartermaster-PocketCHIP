@@ -618,6 +618,26 @@ def test_a_failed_tone_backs_off_and_tries_again(tmp_path, monkeypatch):
     assert broken.play("chirp") and broken.step() is None and broken.failed and not broken.available()
 
 
+def test_pocketchip_buzzer_keeps_playing_if_the_speaker_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(tones, "find_player", lambda: "/usr/bin/aplay")
+    activate = tmp_path / "activate"
+    activate.write_text("0\n", encoding="ascii")
+
+    def missing(*args, **kwargs):
+        raise OSError("no speaker")
+
+    player = tones.Player(tmp_path, missing, Clock(), buzzer=activate)
+    player._thread = object()
+    assert not player.play("silent")
+    assert player.play("beep", kind="recon") and player.step() == "recon"
+    assert player.failed and player.available()
+    assert activate.read_text(encoding="ascii") == "1\n"
+    player.hush()
+    assert activate.read_text(encoding="ascii") == "0\n"
+    assert player.play("chirp", preview=True) and player.step() == "preview"
+    assert activate.read_text(encoding="ascii") == "1\n"
+
+
 def test_recon_asks_for_its_beep_without_waiting(monkeypatch):
     asked = []
 

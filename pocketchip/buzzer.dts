@@ -1,0 +1,14 @@
+/dts-v1/;
+/plugin/;
+
+&{/} {
+	quartermaster-buzzer {
+		compatible = "gpio-leds";
+
+		led-0 {
+			label = "quartermaster-buzzer";
+			gpios = <&pio 4 3 0>; /* PE3, SPI:SO, active high. */
+			default-state = "off";
+		};
+	};
+};

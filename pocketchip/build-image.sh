@@ -49,8 +49,9 @@ install -D -m 0644 "$here/60-keyboard.conf" "$root/etc/X11/xorg.conf.d/60-pocket
 install -D -m 0644 "$here/61-touchscreen.conf" "$root/etc/X11/xorg.conf.d/61-pocketchip-touchscreen.conf"
 install -D -m 0644 "$here/keyboard.xkb" "$root/usr/share/X11/xkb/symbols/pocketchip"
 install -D -m 0644 "$here/60-power-button.conf" "$root/etc/systemd/logind.conf.d/60-pocketchip-power.conf"
-install -m 0644 "$here"/quartermaster-{transfer,usb-disk}.service "$root/usr/lib/systemd/system/"
+install -m 0644 "$here"/quartermaster-{transfer,usb-disk,buzzer}.service "$root/usr/lib/systemd/system/"
 install -m 0755 "$here/usb-disk.sh" "$root/usr/lib/quartermaster/usb-disk"
+install -m 0755 "$here/buzzer-setup.sh" "$root/usr/lib/quartermaster/buzzer-setup"
 install -m 0755 "$here/session.sh" "$root/usr/local/bin/quartermaster-pocketchip"
 install -D -m 0440 "$here/usb-disk.sudoers" "$root/etc/sudoers.d/quartermaster-usb"
 install -m 0755 "$here/setup-rootfs.sh" "$root/tmp/quartermaster-setup"
@@ -77,9 +78,11 @@ install -D -m 0644 "$here/gpsd-clock.conf" "$root/etc/systemd/system/gpsd.servic
 install -D -m 0644 "$here/gps-clock.conf" "$root/etc/chrony/conf.d/quartermaster-gps.conf"
 install -d -m 0755 "$root/etc/modules-load.d"
 printf 'pps-gpio\n' > "$root/etc/modules-load.d/quartermaster-pps.conf"
+printf 'leds-gpio\n' > "$root/etc/modules-load.d/quartermaster-buzzer.conf"
 chroot "$root" chronyd -p >/dev/null
 chroot "$root" getent shadow pocket | awk -F: '$2 !~ /^[!*]/ && $3 == "0" { found=1 } END { exit !found }'
 chroot "$root" id -nG pocket | tr ' ' '\n' | grep -x sudo >/dev/null
+chroot "$root" id -nG pocket | tr ' ' '\n' | grep -qx quartermaster-buzzer
 # Both blobs are needed by the MT7921U Wi-Fi driver.
 test -x "$root/usr/sbin/iw"
 for name in WIFI_MT7961_patch_mcu_1_2_hdr WIFI_RAM_CODE_MT7961_1; do
@@ -103,8 +106,9 @@ rsync -a "$work/chip/usr/lib/modules/" "$root/usr/lib/modules/"
 depmod -b "$root" "$CHIP_KERNEL"
 base_dtb="$work/chip/usr/lib/linux-image-$CHIP_KERNEL/sun5i-r8-chip.dtb"
 dtc -@ -I dts -O dtb -o "$work/gps-pps.dtbo" "$here/gps-pps.dts"
+dtc -@ -I dts -O dtb -o "$work/buzzer.dtbo" "$here/buzzer.dts"
 fdtoverlay -i "$base_dtb" -o "$root/boot/pocketchip.dtb" \
-    "$work/chip/lib/firmware/nextthingco/chip/early/x-chip-pocketchip.dtbo" "$work/gps-pps.dtbo"
+    "$work/chip/lib/firmware/nextthingco/chip/early/x-chip-pocketchip.dtbo" "$work/gps-pps.dtbo" "$work/buzzer.dtbo"
 # Free the breakout UART for NMEA while retaining the display console.
 fdtput -d "$root/boot/pocketchip.dtb" /chosen stdout-path
 # Match the NAND identity used by the community DT while applying the PocketCHIP panel statically.
@@ -112,10 +116,15 @@ test "$(fdtget "$root/boot/pocketchip.dtb" / model)" = 'NextThing PocketC.H.I.P.
 test "$(fdtget "$root/boot/pocketchip.dtb" /aliases serial0)" = /soc/serial@1c28400
 test "$(fdtget "$root/boot/pocketchip.dtb" /soc/spi@1c17000 status)" = disabled
 test "$(fdtget "$root/boot/pocketchip.dtb" /pps compatible)" = pps-gpio
+test "$(fdtget "$root/boot/pocketchip.dtb" /quartermaster-buzzer/led-0 default-state)" = off
+pio=$(fdtget -t x "$root/boot/pocketchip.dtb" /soc/pinctrl@1c20800 phandle)
+test "$(fdtget -t x "$root/boot/pocketchip.dtb" /quartermaster-buzzer/led-0 gpios)" = "$pio 4 3 0"
 grep -qx 'CONFIG_UBIFS_FS=y' "$work/chip/boot/config-$CHIP_KERNEL"
 grep -qx 'CONFIG_USB_CONFIGFS_ACM=y' "$work/chip/boot/config-$CHIP_KERNEL"
 grep -qx 'CONFIG_USB_CONFIGFS_MASS_STORAGE=y' "$work/chip/boot/config-$CHIP_KERNEL"
 grep -qx 'CONFIG_PPS_CLIENT_GPIO=m' "$work/chip/boot/config-$CHIP_KERNEL"
+grep -qx 'CONFIG_LEDS_GPIO=m' "$work/chip/boot/config-$CHIP_KERNEL"
+grep -qx 'CONFIG_LEDS_TRIGGER_TRANSIENT=m' "$work/chip/boot/config-$CHIP_KERNEL"
 mkimage -A arm -O linux -T script -C none -n 'Quartermaster NAND' -d "$here/boot.cmd" "$root/boot/boot.scr"
 printf 'ARMBIAN=%s\nARMBIAN_SHA256=%s\nKERNEL=%s\n' "$ARMBIAN_FILE" "$ARMBIAN_SHA" "$CHIP_KERNEL" \
     > "$root/etc/quartermaster-image"

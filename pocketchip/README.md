@@ -84,7 +84,7 @@ Use this section only if Windows sees **1F3A:EFE8** and the browser cannot open 
 
 ### Use a downloaded firmware bundle
 
-On the current release page, expand **Assets** and download the firmware ZIP. For Preview 2, its filename is `quartermaster-pocketchip-v1.2.10-preview.2.zip`. Extract it, open **Use a downloaded firmware bundle** in the flasher, and select the extracted folder that contains `pocketchip.json`. Wait for **Local firmware loaded**, then follow the same FEL and flash steps. The flasher verifies the local files before writing them. [Firmware releases](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases)
+On the current release page, expand **Assets** and download the ZIP with the firmware version in its name, such as `quartermaster-pocketchip-v1.2.10-preview.3.zip`. Extract it, open **Use a downloaded firmware bundle** in the flasher, and select the extracted folder that contains `pocketchip.json`. Wait for **Local firmware loaded**, then follow the same FEL and flash steps. The flasher verifies the local files before writing them. [Firmware releases](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases)
 
 ## First boot and updates
 
@@ -119,6 +119,36 @@ sudo apt upgrade
 Use **Terminal** for a local Bash shell as `pocket`. Type `exit` to close it, or press Home to leave it open in the background. `systemctl poweroff` requests a clean system shutdown from the local session.
 
 Open **USB disk** to copy completed logs to `~/Transfer` or expose that folder as **QMTRANSFER** on a computer. Eject QMTRANSFER on the computer before disconnecting it in Quartermaster. The PocketCHIP and the computer take turns mounting one 64 MiB FAT volume. Live recordings and configuration files remain outside that volume.
+
+## Add a 3.3 V alert buzzer
+
+Preview 3 and newer drive a **160 ms** pulse on the top pad labeled **SPI:SO** when Quartermaster plays an alert tone. This pad is the R8’s **PE3** GPIO. Face the screen and find **SPI:SCK**, **SPI:SI**, **SPI:SO**, and **SPI:SEL** in that order. Connect the buzzer’s signal to **SPI:SO**, between **SPI:SI** and **SPI:SEL**. GPS PPS can stay on **SPI:SCK**. This image reserves SPI:SO for the buzzer output. [PocketCHIP board files](https://github.com/NextThingCo/PocketCHIP-PCB/tree/master/v1_0)
+
+### Three-pin active buzzer module
+
+Use a module with an internal oscillator and driver, a **3.3 V supply rating**, and a **3.3 V active-high signal input**. Check the markings or datasheet for the exact pin order. Some modules have an active-low input and can sound while the PocketCHIP is idle.
+
+Shut down the handheld and disconnect USB and the battery before wiring or soldering.
+
+| Buzzer module pin | PocketCHIP pad |
+| --- | --- |
+| SIG, IN, or S | **SPI:SO** |
+| GND or − | **GROUND** |
+| VCC or + | **3 VOLTS**, if the handheld’s 3.3 V rail can supply the module and other attached parts |
+
+Use a regulated external 3.3 V supply if the module’s draw is unknown or exceeds the handheld’s power budget. Connect its ground to PocketCHIP **GROUND**, and power the module from that supply’s **3.3 V** output. Keep the two supplies’ positive outputs separate. If the module lacks an input pull-down, add a 100 kΩ resistor from **SIG** to **GROUND** so it stays quiet before Linux starts.
+
+### Two-wire active buzzer
+
+Use a switch stage for a bare active buzzer so the GPIO carries only the control signal. Use an N-channel MOSFET rated to switch the buzzer’s current at a 3.3 V or lower gate voltage. Connect **SPI:SO** through a 1 kΩ resistor to the gate and put a 100 kΩ resistor from gate to ground. Tie the MOSFET source, PocketCHIP **GROUND**, and supply ground together. Connect the drain to buzzer **−** and buzzer **+** to a suitable regulated 3.3 V supply. For a magnetic buzzer, add a flyback diode across the buzzer with the marked end toward **+**. A passive piezo needs a frequency signal, so use an active buzzer with this wiring.
+
+### Test the buzzer
+
+1. Reconnect the battery and turn on the PocketCHIP. The buzzer should be quiet at startup.
+2. Open **Settings → Drive Alerts** and make sure **Alert tones** is on. Open **Alert me about**, highlight a row with a tone other than **Silent**, and press **P**. You should hear one short beep. Recon also beeps when its **Alert sound** setting is on.
+3. If you hear nothing, open Terminal with **T** and run `systemctl status quartermaster-buzzer.service --no-pager`. A successful one-shot service can be listed as **inactive (dead)** after setup. Then run `test -w /sys/class/leds/quartermaster-buzzer/activate && echo ready`. If it prints `ready`, the output is set up. Recheck the module’s supply, common ground, input polarity and the exact pad.
+
+The buzzer has a fixed pitch and loudness set by the hardware. Quartermaster’s tone volume applies to speaker audio. The kernel switches the buzzer off after the pulse even if Quartermaster exits. [Linux transient output trigger](https://docs.kernel.org/leds/ledtrig-transient.html)
 
 ## Solder in a GPS receiver
 

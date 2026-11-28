@@ -20,6 +20,7 @@ VOLUMES = {"high": 0.7, "medium": 0.4, "low": 0.2}
 REPEAT_SECONDS, EXPIRE_SECONDS = 4.0, 10.0
 PREEMPT, PREVIEW = 95, 1000
 RETRY_SECONDS = (2.0, 10.0, 60.0)
+POCKETCHIP_BUZZER = Path("/sys/class/leds/quartermaster-buzzer/activate")
 
 
 def _seg(f0, f1, ms, kind="sine", level=1.0, curve="lin"):
@@ -131,8 +132,9 @@ class ToneQueue:
 class Player:
     """Plays tones with aplay on a thread of its own, one at a time. Asking never waits for anything."""
 
-    def __init__(self, directory=None, popen=subprocess.Popen, clock=time.monotonic):
+    def __init__(self, directory=None, popen=subprocess.Popen, clock=time.monotonic, *, buzzer=None):
         self.command = find_player()
+        self.buzzer = Path(buzzer) if buzzer is not None else None
         self.directory = Path(directory) if directory else None
         self.popen, self.clock = popen, clock
         self.queue = ToneQueue()
@@ -146,7 +148,19 @@ class Player:
         self._stopping = False
 
     def available(self):
-        return bool(self.command) and not self.failed
+        return (bool(self.command) and not self.failed) or self._buzzer_available()
+
+    def _buzzer_available(self):
+        return self.buzzer is not None and os.access(self.buzzer, os.W_OK)
+
+    def _set_buzzer(self, active):
+        if self.buzzer is None:
+            return False
+        try:
+            self.buzzer.write_text("1\n" if active else "0\n", encoding="ascii")
+        except OSError:
+            return False
+        return True
 
     def play(self, tone, volume="high", kind=None, priority=50, preview=False):
         if tone not in TONES or tone == "silent" or not self.available():
@@ -179,6 +193,7 @@ class Player:
             self._end_child()
 
     def _end_child(self):
+        self._set_buzzer(False)
         child, self._child = self._child, None
         if child is not None and child.poll() is None:
             try:
@@ -210,19 +225,25 @@ class Player:
                 else:
                     self.failures = 0
             best = self.queue.best(now)
-            if best is None or self.failed or now < self.retry_at:
+            speaker = bool(self.command) and not self.failed and now >= self.retry_at
+            buzzer = self._buzzer_available()
+            if best is None or not (speaker or buzzer):
                 return None
             if running:
                 if best < PREEMPT or best <= self._child_priority and best < PREVIEW:
                     return None
                 self._end_child()
             kind, priority, (tone, volume) = self.queue.take(now)
-        try:
-            path = self.path(tone, volume)
-            child = self.popen([self.command, "-q", str(path)], stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, start_new_session=True)
-        except OSError:
-            self.failed = True
+        buzzed = buzzer and self._set_buzzer(True)
+        child = None
+        if speaker:
+            try:
+                path = self.path(tone, volume)
+                child = self.popen([self.command, "-q", str(path)], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError:
+                self.failed = True
+        if child is None and not buzzed:
             return None
         with self._lock:
             self._child, self._child_priority = child, priority
