@@ -122,6 +122,9 @@ Open **USB disk** to copy completed logs to `~/Transfer` or expose that folder a
 
 ## Add a 3.3 V alert buzzer
 
+> [!CAUTION]
+> The original PocketCHIP’s two-pin JST connector, **J3**, carries battery power and ground. Use it only for the battery. Use the top **3.5 mm audio jack** for headphones or an amplified speaker. The buzzer wiring below uses the top breakout pads. [PocketCHIP board files](https://github.com/NextThingCo/PocketCHIP-PCB/tree/master/v1_0) · [PocketCHIP audio documentation](https://docs.getchip.cc/pocketchip#audio)
+
 Preview 3 and newer drive a **160 ms** pulse on the top pad labeled **SPI:SO** when Quartermaster plays an alert tone. This pad is the R8’s **PE3** GPIO. Face the screen and find **SPI:SCK**, **SPI:SI**, **SPI:SO**, and **SPI:SEL** in that order. Connect the buzzer’s signal to **SPI:SO**, between **SPI:SI** and **SPI:SEL**. GPS PPS can stay on **SPI:SCK**. This image reserves SPI:SO for the buzzer output. [PocketCHIP board files](https://github.com/NextThingCo/PocketCHIP-PCB/tree/master/v1_0)
 
 ### Three-pin active buzzer module
