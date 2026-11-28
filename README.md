@@ -4,7 +4,7 @@ Quartermaster for the Next Thing Co. PocketCHIP runs on the handheld’s interna
 
 Install Quartermaster from desktop Chrome or Edge, then set your local password on the handheld. Use the D-pad or touchscreen on the 480 × 272 launcher, open the Linux terminal, or share files over micro-USB.
 
-[Install with the web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/) · [Download firmware and native screenshots](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases) · [Installation, first boot, controls and GPS wiring](pocketchip/README.md)
+[Step-by-step PocketCHIP install guide](pocketchip/README.md#before-you-install) · [Open the web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/) · [Download firmware and native screenshots](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases)
 
 The material below documents the original Quartermaster targets, CardputerZero and Raspberry Pi.
 

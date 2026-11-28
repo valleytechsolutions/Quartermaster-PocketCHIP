@@ -1,32 +1,94 @@
 # Quartermaster for PocketCHIP
 
+This guide installs Quartermaster on the original Next Thing Co. PocketCHIP. The flasher writes the system and bootloader to the handheld’s internal NAND, so you can use the device on its own once setup is complete.
+
 ## Before you install
 
-- You need a Next Thing Co. PocketCHIP, a micro-USB **data** cable, a short jumper, and a computer running desktop Chrome or Edge.
-- **Flashing erases the PocketCHIP’s internal NAND**, including files, settings and logs. Back up anything you want to keep from the existing installation.
-- This is a preview. An earlier image booted from internal NAND on a physical PocketCHIP using USB recovery. The Alfa fix was checked on that handheld. The updated browser install, display and touchscreen still need a hardware pass.
+> [!CAUTION]
+> A full flash erases the contents of internal NAND, including the factory OS, your files, settings, and logs. Back up anything you want to keep to a different device before starting. Open a file from the backup on your computer to confirm the copy worked.
+
+- Charge the PocketCHIP’s battery. Use a short **micro-USB data cable** connected directly to the computer. A charge-only cable can light the charging indicator without giving the computer a USB device to connect to.
+- Get a short jumper wire with insulated sides and exposed ends that fit the breakout holes. Disconnect accessories from the handheld’s full-size USB port before flashing.
+- Use a current **desktop Chrome or Microsoft Edge** on a computer with internet access. Give the computer enough time to download the firmware and keep it awake while the flasher runs.
+
+Quartermaster for PocketCHIP is a preview. A physical PocketCHIP has booted from internal NAND after a USB recovery install. The current browser flow has been checked in software and still needs a complete flash on physical hardware. [PocketCHIP preview releases](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases)
 
 ## Install with the web flasher
 
-1. Open the flasher in desktop Chrome or Edge. It loads the current preview automatically. [Web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/)
-2. Shut down the PocketCHIP and unplug micro-USB. Hold it with the screen facing you and the keyboard below it. Bridge the two rightmost holes in the top breakout row, **GROUND** and **FEL**, then reconnect the micro-USB data cable. A blank screen is normal in FEL mode. [PocketCHIP board files](https://github.com/NextThingCo/PocketCHIP-PCB/tree/master/v1_0)
-3. Confirm you’ve backed up your files, then click **Flash PocketCHIP**. In the browser picker, select the **Allwinner FEL** device. The flasher loads a temporary installer into memory.
-4. Give the installer about 30 seconds to start, then click **Continue flash**. Pick **PocketCHIP RAM installer** or the new USB serial port that appeared after Step 3. The flasher checks the NAND model, downloads and verifies the archive, and tests the USB link before it can erase storage. Leave the tab open and keep USB connected while it writes.
-5. At **Filesystem verified and saved**, keep the tab open and leave the jumper in place. Power off the PocketCHIP, unplug USB and reconnect it in FEL mode. Click **Finish flash** and select the Allwinner device again. Keep USB connected until the first-boot password prompt appears.
-6. Complete the first-boot password change below. After the launcher appears, open **Terminal** with **T** and run `sudo poweroff`. Once it has shut down, unplug USB, remove the jumper, and power on to verify it boots from internal NAND.
+### 1. Open the flasher
+
+Open the page in Chrome or Edge and wait for the preview version and **Firmware ready** to appear. The site loads the current preview automatically. Keep the same tab open from the first USB connection through the bootloader step. [Open the web flasher](https://valleytechsolutions.github.io/Quartermaster-PocketCHIP/)
+
+### 2. Put the PocketCHIP in FEL mode
+
+1. Shut down the handheld and unplug the micro-USB cable. If the handheld is unresponsive before flashing has started, hold the bottom-center **Home/Power** button until it powers off.
+2. Hold the PocketCHIP upright in its case, with the **screen facing you** and the **keyboard below it**. Find the printed labels at the far right of the top breakout row. **FEL** is the rightmost hole. **GROUND** is immediately to its left. [Next Thing Co. PocketCHIP board files](https://github.com/NextThingCo/PocketCHIP-PCB/tree/master/v1_0)
+
+   ```text
+   Front of PocketCHIP, screen facing you
+                     Top breakout row, far right
+                UART:RX  UART:TX  GROUND    FEL
+                   o        o        o-------o
+                                     Jumper
+   ```
+
+3. Bridge **only GROUND and FEL** with the jumper. Check both printed labels before plugging in the cable. Leave the jumper fitted through both FEL connections.
+4. Connect micro-USB directly to the computer. The PocketCHIP’s screen normally stays blank in FEL mode. The computer should see a USB device with vendor ID **1F3A** and product ID **EFE8**. If the handheld boots to its old home screen, power it off and check the jumper before reconnecting.
+
+### 3. Load the temporary installer
+
+1. When your backup is complete, tick the erase confirmation and click **Flash PocketCHIP**.
+2. In the first browser picker, choose the Allwinner FEL device and click **Connect**. The name can vary. Confirm the USB ID is **1F3A:EFE8** in the operating system if the name is unclear. If Windows sees that ID but Chrome or Edge cannot open it, follow [Windows FEL driver setup](#windows-fel-driver-setup) and retry this step.
+3. Wait for the flasher to tell you to click **Continue flash**. Give the temporary installer about **30 seconds** to start. The USB device changes from FEL to a serial port while the installer runs from memory.
+
+### 4. Write and verify the filesystem
+
+1. Click **Continue flash**. In the second browser picker, choose **PocketCHIP RAM installer** or the USB serial port that just appeared. Windows may name it **USB Serial Device (COM…)**. Its USB ID is **0525:A4A7**. The operating system’s USB serial driver handles this stage. [Windows USB serial driver](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-driver-installation-based-on-compatible-ids)
+2. The flasher checks the NAND, verifies the complete firmware archive, then tests the USB data link. The erase begins when the page says **Initializing NAND**. Once you start this step, leave the cable and jumper in place and keep the browser and computer awake.
+3. Wait through **Writing Quartermaster to internal storage** and **Verifying the installed filesystem**. The progress bar can reach 100% while the handheld is still verifying and saving. Wait for the exact message **Filesystem verified and saved** before disconnecting USB or pressing Power.
+
+### 5. Re-enter FEL and write the bootloader
+
+1. With **Filesystem verified and saved** visible, leave the flasher tab open and keep the jumper fitted.
+2. Unplug micro-USB. While the cable is out, hold **Home/Power** until the device powers off. Allow about eight seconds for a forced shutdown if the installer is still running on battery. Reconnect micro-USB with the jumper still bridging **GROUND** and **FEL**.
+3. Click **Finish flash** and select the **Allwinner FEL** device (**1F3A:EFE8**) again.
+4. When the page says **Installer sent** or **Bootloader write started**, leave the cable plugged in. Wait for the password-change prompt on the PocketCHIP itself. That prompt is the next checkpoint. Early boot text may remain on-screen while Linux starts.
+
+### 6. Set the password and confirm the NAND boot
+
+1. Use **`pocket`** if a login name is requested. At the current-password prompt, enter **`chip`**. Choose and confirm a new password. Linux hides the password as you type.
+2. Wait for the Quartermaster launcher to open. Press **T** to open Terminal and run `sudo poweroff` with the password you just chose.
+3. Once the handheld has powered off, disconnect micro-USB, remove the FEL jumper, and turn it back on. Confirm the Quartermaster launcher comes up again with the jumper removed.
+4. For a second check, open Terminal and run `findmnt -n -o SOURCE,FSTYPE /`. The expected result is **`ubi0:rootfs ubifs`**. Run `cat /etc/quartermaster-image` to see the image and kernel build recorded on the device.
+
+### Windows FEL driver setup
+
+Use this section only if Windows sees **1F3A:EFE8** and the browser cannot open it.
+
+1. Leave the PocketCHIP connected in FEL mode. In Windows **Device Manager**, open the device’s **Properties → Details → Hardware Ids**. Look for **`USB\VID_1F3A&PID_EFE8`**. If the hardware ID is missing, check the jumper and data cable before changing any driver.
+2. Open Zadig from its official site, then choose **Options → List All Devices**. Select the entry whose **USB ID** fields show **1F3A** and **EFE8**. It may be called **Unknown Device**. Use the ID as your check, even if the name looks right. [Download Zadig](https://zadig.akeo.ie/)
+3. Choose **WinUSB** as the replacement driver. Check both ID fields once more, then click **Install Driver** or **Replace Driver**. Leave every other entry alone, including wireless receivers, keyboards, and the PocketCHIP serial device (**0525:A4A7**). If WinUSB is already installed for **1F3A:EFE8**, skip the replacement. [Zadig user guide](https://github.com/pbatard/libwdi/wiki/Zadig)
+4. Close Zadig, reopen the browser picker, and choose the FEL device. If a driver was applied to the wrong device, stop and restore that device’s driver before continuing. [Zadig driver recovery FAQ](https://github.com/pbatard/libwdi/wiki/FAQ)
 
 ### If the device doesn’t appear or flashing stops
 
-- **Windows can’t open FEL.** In Zadig, use **Options → List All Devices** and find USB ID **1F3A:EFE8**. Confirm both numbers and install **WinUSB** for that entry. Leave existing drivers for mice, receivers and other devices alone. [Zadig](https://zadig.akeo.ie/)
-- **The serial port is missing.** Wait for the RAM installer to start and reopen the picker. If it still doesn’t appear, close any terminal holding the USB serial port. Use a known data cable and try a direct USB port.
-- **The USB check or filesystem write fails.** Power off and reconnect in FEL mode, then start again at **Flash PocketCHIP**. Wait for **Filesystem verified and saved** before continuing to the bootloader. Keep the jumper in place until the first-boot shutdown.
-- **Use a local copy of the firmware.** Download the current firmware ZIP under **Assets**, extract it and select the folder containing `pocketchip.json` under **Use a downloaded firmware bundle** on the flasher. The site runs the same verification on these files. The release also contains the 480 × 272 screen renders. [Firmware downloads and screen renders](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases)
+| What you see | What to do |
+| --- | --- |
+| **Flash PocketCHIP** stays disabled | Check that the page says **Firmware ready**, the erase checkbox is ticked, and you are in desktop Chrome or Edge. If the firmware download is unavailable, use the local bundle option below. |
+| The first picker is empty | With the cable unplugged, fully power off and confirm the jumper bridges the two labeled holes. Reconnect with a known data cable to a direct USB port. On Windows, look for **1F3A:EFE8** before opening Zadig. On Linux, check with `lsusb -d 1f3a:efe8`. |
+| **Continue flash** shows no serial port | Wait for the temporary installer, then reopen the picker. On Windows, check **Device Manager → Ports (COM & LPT)** for the newly added port. Close any terminal or serial monitor using it. If it never appears, power off, re-enter FEL, and start again with **Flash PocketCHIP**. |
+| **The USB check failed before erasing NAND** | Try a direct USB port or another data cable. Power off, re-enter FEL, and start again with **Flash PocketCHIP**. The check stopped the install before the erase command. |
+| **The NAND write did not complete** | Wait for the flasher to report the error. Once it has stopped, power off, re-enter FEL, and restart at **Flash PocketCHIP**. Treat the previous installation as potentially erased. Only proceed to the bootloader after **Filesystem verified and saved**. |
+| **Finish flash** cannot see the board | Keep the same tab open. With the jumper fitted, power the PocketCHIP fully off and reconnect in FEL mode. Confirm **1F3A:EFE8** is back, then retry **Finish flash**. If the tab was closed or reloaded, run the guided install again from the start. |
+| The flasher rejects the NAND or board, or first boot consistently fails | Stop and record the exact browser error, your operating system and browser, which USB ID appeared, and the last message on the handheld. [Report a PocketCHIP install issue](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/issues) |
+
+### Use a downloaded firmware bundle
+
+On the current release page, expand **Assets** and download the firmware ZIP. For Preview 2, its filename is `quartermaster-pocketchip-v1.2.10-preview.2.zip`. Extract it, open **Use a downloaded firmware bundle** in the flasher, and select the extracted folder that contains `pocketchip.json`. Wait for **Local firmware loaded**, then follow the same FEL and flash steps. The flasher verifies the local files before writing them. [Firmware releases](https://github.com/valleytechsolutions/Quartermaster-PocketCHIP/releases)
 
 ## First boot and updates
 
-The local account is **`pocket`**. Its temporary first-boot password is **`chip`**. At the first boot, enter that password if asked for the current password, then enter and confirm a new password. Linux hides the characters as you type. The launcher opens after the password change and starts automatically on later boots.
-
-Open **Terminal** with **T**. Use the password you chose with `sudo`, including `sudo -i` for a root shell. Builds before this preview used a locked `pocket` account and have no usable local administrator password.
+Open **Terminal** with **T**. Use the password you chose during setup with `sudo`, including `sudo -i` for a root shell.
 
 To join Wi-Fi, run `sudo nmtui` in Terminal and choose **Activate a connection**. SSH starts automatically after you change the first-boot password. Run `hostname -I` on the handheld for its network address. From a computer on the same network, run `ssh pocket@<address>` with the address you found and the password you chose. The handheld generates its own SSH host keys. For a root shell over SSH, sign in as `pocket` and run `sudo -i`.
 
